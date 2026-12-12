@@ -1,0 +1,6 @@
+notes/
+.DS_Store
+.build/
+build/
+__pycache__/
+*.jsonl
