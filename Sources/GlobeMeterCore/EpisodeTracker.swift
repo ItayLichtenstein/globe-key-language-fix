@@ -6,12 +6,14 @@ public struct FnContext: Sendable {
     public var source: String
     public var frontApp: String?
     public var secureInput: Bool
+    public var keysHeld: Int
 
-    public init(wallClock: Date, source: String, frontApp: String?, secureInput: Bool) {
+    public init(wallClock: Date, source: String, frontApp: String?, secureInput: Bool, keysHeld: Int = 0) {
         self.wallClock = wallClock
         self.source = source
         self.frontApp = frontApp
         self.secureInput = secureInput
+        self.keysHeld = keysHeld
     }
 }
 
@@ -130,6 +132,7 @@ private struct Episode {
             holdMs: upAt.map { round1($0 - downAt) },
             msSinceLastKey: msSinceLastKey.map(round1),
             msSincePreviousFn: msSincePreviousFn.map(round1),
+            keysHeldAtFnDown: context.keysHeld,
             keysDuringFn: keysDuringFn,
             firstKeyDuringFn: firstKeyDuringFn,
             msToFirstKeyDuringFn: firstKeyDuringFnAt.map { round1($0 - downAt) },

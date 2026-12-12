@@ -117,3 +117,31 @@ private func context(_ source: String = english) -> FnContext {
     #expect(record.switchCount == 2)
     #expect(record.sourceAfter == english)
 }
+
+@Test func heldKeyCounterTracksOverlapAndExpires() {
+    var counter = HeldKeyCounter()
+    counter.keyDown(at: 0)
+    #expect(counter.held(at: 10) == 1)
+    counter.keyUp(at: 50)
+    #expect(counter.held(at: 60) == 0)
+
+    counter.keyDown(at: 100)
+    counter.keyRepeat(at: 1_900)
+    #expect(counter.held(at: 3_000) == 1)
+    #expect(counter.held(at: 1_900 + HeldKeyCounter.staleAfterMs) == 0)
+
+    counter.keyUp(at: 10_000)
+    counter.keyUp(at: 10_010)
+    #expect(counter.held(at: 10_020) == 0)
+}
+
+@Test func keysHeldAtFnDownIsRecorded() throws {
+    var tracker = EpisodeTracker()
+    var ctx = context()
+    ctx.keysHeld = 1
+    _ = tracker.fnDown(at: 0, context: ctx)
+    tracker.fnUp(at: 50)
+    let recordResult = tracker.tick(at: 50 + EpisodeTracker.windowMs)
+    let record = try #require(recordResult)
+    #expect(record.keysHeldAtFnDown == 1)
+}

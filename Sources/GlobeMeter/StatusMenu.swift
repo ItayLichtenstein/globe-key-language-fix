@@ -12,6 +12,7 @@ final class StatusMenu: NSObject {
 
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let summary = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    private let health = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let pauseItem = NSMenuItem(title: "Pause recording", action: #selector(togglePause), keyEquivalent: "")
     private let permissionItem = NSMenuItem(
         title: "Grant Input Monitoring…", action: #selector(openPrivacySettings), keyEquivalent: "")
@@ -23,6 +24,8 @@ final class StatusMenu: NSObject {
         let menu = NSMenu()
         summary.isEnabled = false
         menu.addItem(summary)
+        health.isEnabled = false
+        menu.addItem(health)
         menu.addItem(permissionItem)
         menu.addItem(.separator())
         menu.addItem(target(NSMenuItem(title: "Mark a missed switch", action: #selector(markMiss), keyEquivalent: "")))
@@ -34,9 +37,13 @@ final class StatusMenu: NSObject {
         item.menu = menu
     }
 
-    func update(presses: Int, misses: Int, marks: Int, paused: Bool, hasPermission: Bool) {
+    func update(
+        presses: Int, misses: Int, marks: Int, keysSeen: Int, modifiersSeen: Int,
+        paused: Bool, hasPermission: Bool
+    ) {
         item.button?.title = paused ? "🌐 ⏸" : (hasPermission ? "🌐 \(presses)" : "🌐 !")
         summary.title = "\(presses) fn presses, \(misses) without a switch, \(marks) marked"
+        health.title = "Events seen: \(keysSeen) keys, \(modifiersSeen) modifier changes"
         pauseItem.title = paused ? "Resume recording" : "Pause recording"
         permissionItem.isHidden = hasPermission
     }

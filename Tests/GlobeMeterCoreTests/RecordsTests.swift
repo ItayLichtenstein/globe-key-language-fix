@@ -18,7 +18,7 @@ import Testing
     let object = try #require(JSONSerialization.jsonObject(with: line) as? [String: Any])
     let allowed: Set<String> = [
         "type", "startedAt", "sourceBefore", "sourceAfter", "frontApp", "secureInput",
-        "holdMs", "msSinceLastKey", "msSincePreviousFn", "keysDuringFn", "firstKeyDuringFn",
+        "holdMs", "msSinceLastKey", "msSincePreviousFn", "keysHeldAtFnDown", "keysDuringFn", "firstKeyDuringFn",
         "msToFirstKeyDuringFn", "modifierDuringFn", "switchCount", "switchMsFromDown",
         "switchMsFromUp", "layoutKeysBeforeSwitch", "layoutKeysInWindow", "backspacesInWindow",
     ]

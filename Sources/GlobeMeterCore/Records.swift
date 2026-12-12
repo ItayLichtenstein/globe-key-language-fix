@@ -14,6 +14,8 @@ public struct EpisodeRecord: Codable, Equatable, Sendable {
     /// Time since the previous key press: were you typing when you pressed fn?
     public var msSinceLastKey: Double?
     public var msSincePreviousFn: Double?
+    /// Keys still held when fn went down (pressed before fn, released after).
+    public var keysHeldAtFnDown: Int
     /// Keys pressed while fn was still held (the suspected cause of misses).
     public var keysDuringFn: Int
     public var firstKeyDuringFn: KeyClass?

@@ -11,6 +11,8 @@ final class KeyboardTap {
         case fnUp
         case modifierChanged
         case key(KeyClass)
+        case keyRepeat
+        case keyUp
         case tapDisabled
     }
 
@@ -26,7 +28,8 @@ final class KeyboardTap {
 
     /// Returns false while Input Monitoring permission is missing.
     func start() -> Bool {
-        let mask = (1 << CGEventType.keyDown.rawValue) | (1 << CGEventType.flagsChanged.rawValue)
+        let mask = (1 << CGEventType.keyDown.rawValue) | (1 << CGEventType.keyUp.rawValue)
+            | (1 << CGEventType.flagsChanged.rawValue)
         guard let port = CGEvent.tapCreate(
             tap: .cgSessionEventTap,
             place: .headInsertEventTap,
@@ -60,7 +63,11 @@ final class KeyboardTap {
             handler(down ? .fnDown : .fnUp)
         case .flagsChanged:
             handler(.modifierChanged)
-        case .keyDown where !isRepeat:
+        case .keyDown where isRepeat:
+            handler(.keyRepeat)
+        case .keyUp:
+            handler(.keyUp)
+        case .keyDown:
             let commandOrControl = !flags.isDisjoint(with: [.maskCommand, .maskControl])
             handler(.key(KeyClass.classify(keyCode: keyCode, commandOrControl: commandOrControl)))
         default:

@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private let log = RecordLog()
     private var tracker = EpisodeTracker()
+    private var heldKeys = HeldKeyCounter()
     private var tap: KeyboardTap?
     private var menu: StatusMenu?
     private var poller: Timer?
@@ -17,6 +18,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var presses = 0
     private var misses = 0
     private var marks = 0
+    /// Health check: events the tap has delivered, of any kind.
+    private var keysSeen = 0
+    private var modifiersSeen = 0
     private var paused = false
     private var hasPermission = false
 
@@ -52,20 +56,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let now = SystemState.nowMs()
         switch event {
         case .fnDown:
+            modifiersSeen += 1
             let context = FnContext(
                 wallClock: Date(),
                 source: SystemState.inputSourceID(),
                 frontApp: SystemState.frontAppBundleID(),
-                secureInput: SystemState.secureInputEnabled()
+                secureInput: SystemState.secureInputEnabled(),
+                keysHeld: heldKeys.held(at: now)
             )
             if let finished = tracker.fnDown(at: now, context: context) { save(finished) }
             startPolling()
         case .fnUp:
             tracker.fnUp(at: now)
         case .modifierChanged:
+            modifiersSeen += 1
             tracker.modifierChanged()
         case .key(let keyClass):
+            keysSeen += 1
+            heldKeys.keyDown(at: now)
             tracker.key(keyClass, at: now)
+            refreshMenuSoon()
+        case .keyRepeat:
+            heldKeys.keyRepeat(at: now)
+        case .keyUp:
+            heldKeys.keyUp(at: now)
         case .tapDisabled:
             log.append(EventRecord(type: .tapDisabled, at: Date()))
         }
@@ -120,7 +134,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let url = URL(string: url) { NSWorkspace.shared.open(url) }
     }
 
+    private var menuRefreshPending = false
+
+    /// Coalesces menu updates while typing.
+    private func refreshMenuSoon() {
+        guard !menuRefreshPending else { return }
+        menuRefreshPending = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+            MainActor.assumeIsolated {
+                self.menuRefreshPending = false
+                self.refreshMenu()
+            }
+        }
+    }
+
     private func refreshMenu() {
-        menu?.update(presses: presses, misses: misses, marks: marks, paused: paused, hasPermission: hasPermission)
+        menu?.update(
+            presses: presses, misses: misses, marks: marks, keysSeen: keysSeen, modifiersSeen: modifiersSeen,
+            paused: paused, hasPermission: hasPermission)
     }
 }

@@ -19,6 +19,9 @@ DEFAULT_PATH = (
 )
 # A manual mark refers to the last fn press within this many seconds before it.
 MARK_WINDOW_S = 30
+# Optional fields are omitted from the JSON when empty.
+OPTIONAL = ("frontApp", "holdMs", "msSinceLastKey", "msSincePreviousFn", "firstKeyDuringFn",
+            "msToFirstKeyDuringFn", "switchMsFromDown", "switchMsFromUp")
 # A switch slower than this counts as "late".
 LATE_MS = 150
 
@@ -27,6 +30,9 @@ def load(path):
     with open(path, encoding="utf-8") as f:
         records = [json.loads(line) for line in f if line.strip()]
     for r in records:
+        if r.get("type") == "fn":
+            for key in OPTIONAL:
+                r.setdefault(key, None)
         r["_t"] = datetime.fromisoformat((r.get("startedAt") or r["at"]).replace("Z", "+00:00"))
     return records
 
@@ -72,10 +78,14 @@ def report(records):
 
     print("\nCause of misses")
     miss_with_key = [p for p in missed if p["keysDuringFn"] > 0]
-    miss_with_mod = [p for p in missed if p["keysDuringFn"] == 0 and p["modifierDuringFn"]]
+    held = lambda p: p.get("keysHeldAtFnDown", 0) > 0
+    miss_held = [p for p in missed if p["keysDuringFn"] == 0 and held(p)]
+    miss_with_mod = [p for p in missed if p["keysDuringFn"] == 0 and not held(p) and p["modifierDuringFn"]]
     print(f"  key during fn:        {pct(len(miss_with_key), len(missed))}")
+    print(f"  key still held at fn: {pct(len(miss_held), len(missed))}")
     print(f"  modifier during fn:   {pct(len(miss_with_mod), len(missed))}")
-    print(f"  clean press, no switch: {pct(len(missed) - len(miss_with_key) - len(miss_with_mod), len(missed))}")
+    clean = len(missed) - len(miss_with_key) - len(miss_held) - len(miss_with_mod)
+    print(f"  clean press, no switch: {pct(clean, len(missed))}")
     print(f"  switch rate when a key overlaps fn: "
           f"{pct(sum(p['switchCount'] > 0 for p in with_key), len(with_key))}")
     keys = Counter(p["firstKeyDuringFn"] for p in with_key)
@@ -93,7 +103,8 @@ def report(records):
 
     print("\nCost")
     wrong = sum(p["layoutKeysBeforeSwitch"] for p in presses if p["switchCount"] == 0 or p in late)
-    print(f"  letters typed in the wrong language: {wrong} ({wrong / days:.0f} per day)")
+    per_day = f" ({wrong / days:.0f} per day)" if days >= 1 else ""
+    print(f"  letters typed in the wrong language: {wrong}{per_day}")
     retries = [p for p in presses if p["msSincePreviousFn"] is not None and p["msSincePreviousFn"] < 3000]
     print(f"  presses that were a retry (<3 s after the previous): {pct(len(retries), n)}")
     print(f"  misses followed by backspace: {pct(sum(p['backspacesInWindow'] > 0 for p in missed), len(missed))}")
