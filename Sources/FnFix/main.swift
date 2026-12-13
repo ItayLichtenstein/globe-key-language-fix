@@ -8,6 +8,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private let switcher = Switcher()
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+
+    /// Thin globe with an outlined check badge cut into its lower right.
+    static let menuBarIcon: NSImage = {
+        let pt: CGFloat = 18
+        let image = NSImage(size: NSSize(width: pt, height: pt), flipped: false) { _ in
+            let globe = NSImage(systemSymbolName: "globe", accessibilityDescription: nil)!
+                .withSymbolConfiguration(.init(pointSize: pt * 0.86, weight: .ultraLight))!
+            globe.draw(in: NSRect(x: 0, y: pt - globe.size.height, width: globe.size.width, height: globe.size.height))
+            let d = pt * 0.62
+            let badge = NSRect(x: pt - d, y: 0, width: d, height: d)
+            // Clear the globe lines under the badge so the check stays readable.
+            NSGraphicsContext.current!.compositingOperation = .clear
+            NSBezierPath(ovalIn: badge.insetBy(dx: d * 0.06, dy: d * 0.06)).fill()
+            NSGraphicsContext.current!.compositingOperation = .sourceOver
+            NSImage(systemSymbolName: "checkmark.circle", accessibilityDescription: nil)!
+                .withSymbolConfiguration(.init(pointSize: d, weight: .regular))!
+                .draw(in: badge)
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "FnFix"
+        return image
+    }()
     private lazy var setup = SetupWindow(isRunning: { [weak self] in self?.switcher.isRunning ?? false },
                                          onTick: { [weak self] in self?.tryStart() })
     private var retry: Timer?
@@ -59,11 +82,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func refresh() {
-        // Monochrome template globe, like the 🌐 key; a warning sign while setup is unfinished.
-        let symbol = switcher.isRunning ? "globe" : "exclamationmark.triangle"
-        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "FnFix")
-        image?.isTemplate = true
-        item.button?.image = image
+        // Monochrome: a thin globe with a check (like the app icon); a warning sign
+        // while setup is unfinished.
+        item.button?.image = switcher.isRunning ? Self.menuBarIcon
+            : NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "FnFix")
         item.button?.title = ""
 
         let menu = NSMenu()
