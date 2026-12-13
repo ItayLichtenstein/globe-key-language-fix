@@ -1,0 +1,272 @@
+import AppKit
+import Carbon
+import GlobeMeterCore
+
+/// Runs `FnSwitchPolicy` against the real keyboard: an active event tap feeds
+/// it events, and its commands become input-source changes.
+///
+/// Key codes are needed here to replay held keys. They live in memory only
+/// while a switch is in flight (milliseconds) and are never stored or sent.
+@MainActor
+final class Switcher {
+    struct Stats {
+        var switches = 0
+        var reverts = 0
+        var replayed = 0
+        var timeouts = 0
+        var lastSwitchMs = 0.0
+    }
+
+    private static let fnKeyCode: UInt16 = 63
+    /// Marks events we post ourselves so the tap lets them through.
+    nonisolated static let marker: Int64 = 0x676B_6C66
+    private static let confirmTimeoutMs = 200.0
+    /// A layout change this soon after fn goes up, not made by us, means
+    /// macOS is still switching on fn as well.
+    private static let systemSwitchWindowMs = 600.0
+
+    private var port: CFMachPort?
+    private var policy = FnSwitchPolicy()
+    private var sourceBeforeSwitch: TISInputSource?
+    private var targetID: String?
+    private var lastSelectedID: String?
+    private var waitingSince = 0.0
+    private var fnUpAt = -Double.infinity
+    private var held: [(keyCode: CGKeyCode, down: Bool, flags: CGEventFlags)] = []
+    private var poll: Timer?
+
+    private(set) var stats = Stats()
+    /// Set when macOS also switched layouts on fn ("Press 🌐 key to" is not "Do Nothing").
+    private(set) var systemAlsoSwitches = false
+    var onChange: (() -> Void)?
+
+    var isRunning: Bool { port != nil }
+
+    var typesLettersInNewLanguage: Bool {
+        get { policy.typesLettersInNewLanguage }
+        set { policy.typesLettersInNewLanguage = newValue }
+    }
+
+    init() {
+        DistributedNotificationCenter.default().addObserver(
+            forName: NSNotification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String),
+            object: nil, queue: .main
+        ) { _ in
+            MainActor.assumeIsolated { self.sourceChanged() }
+        }
+    }
+
+    func start() -> Bool {
+        if port != nil { return true }
+        let mask = (1 << CGEventType.keyDown.rawValue) | (1 << CGEventType.keyUp.rawValue)
+            | (1 << CGEventType.flagsChanged.rawValue)
+        guard let port = CGEvent.tapCreate(
+            tap: .cgSessionEventTap,
+            place: .headInsertEventTap,
+            options: .defaultTap,
+            eventsOfInterest: CGEventMask(mask),
+            callback: switcherCallback,
+            userInfo: Unmanaged.passUnretained(self).toOpaque()
+        ) else { return false }
+        CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, port, 0), .commonModes)
+        CGEvent.tapEnable(tap: port, enable: true)
+        self.port = port
+        return true
+    }
+
+    func resetSystemSwitchWarning() {
+        systemAlsoSwitches = false
+    }
+
+    // MARK: - Events
+
+    fileprivate enum Verdict { case pass, passWithoutFn, swallow }
+
+    fileprivate func handle(type: CGEventType, keyCode: UInt16, flags: CGEventFlags,
+                            isRepeat: Bool, isOurs: Bool) -> Verdict {
+        if isOurs { return .pass }
+        switch type {
+        case .tapDisabledByTimeout, .tapDisabledByUserInput:
+            if let port { CGEvent.tapEnable(tap: port, enable: true) }
+            return .pass
+
+        case .flagsChanged where keyCode == Self.fnKeyCode:
+            if flags.contains(.maskSecondaryFn) {
+                run(policy.fnPressed())
+            } else {
+                policy.fnReleased()
+                fnUpAt = SystemClock.nowMs()
+            }
+            return .pass
+
+        case .flagsChanged:
+            let modifiers: CGEventFlags = [.maskControl, .maskAlternate, .maskCommand, .maskShift]
+            if flags.contains(.maskSecondaryFn), !flags.isDisjoint(with: modifiers) {
+                run(policy.modifierPressedWithFn())
+            }
+            return .pass
+
+        case .keyDown, .keyUp:
+            let commandOrControl = !flags.isDisjoint(with: [.maskCommand, .maskControl])
+            let kind = KeyClass.classify(keyCode: keyCode, commandOrControl: commandOrControl)
+            let decision = policy.key(kind, isDown: type == .keyDown, isRepeat: isRepeat,
+                                      fnFlag: flags.contains(.maskSecondaryFn))
+            run(decision.command)
+            switch decision.disposition {
+            case .pass:
+                return .pass
+            case .passWithoutFn:
+                return .passWithoutFn
+            case .drop:
+                return .swallow
+            case .hold(let stripFn):
+                let kept = stripFn ? flags.subtracting(.maskSecondaryFn) : flags
+                held.append((CGKeyCode(keyCode), type == .keyDown, kept))
+                return .swallow
+            }
+
+        default:
+            return .pass
+        }
+    }
+
+    // MARK: - Switching
+
+    private func run(_ command: FnSwitchPolicy.Command?) {
+        switch command {
+        case .switchToNext:
+            if !switchToNext() {
+                sourceBeforeSwitch = nil
+                finishSwitch()
+            }
+        case .revert:
+            if let original = sourceBeforeSwitch {
+                select(original)
+                stats.reverts += 1
+            } else {
+                finishSwitch()
+            }
+        case nil:
+            break
+        }
+    }
+
+    private func switchToNext() -> Bool {
+        let sources = Self.keyboardSources()
+        guard sources.count >= 2,
+              let current = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue()
+        else { return false }
+        let baseID = targetID ?? Self.id(of: current)
+        let index = sources.firstIndex { Self.id(of: $0) == baseID } ?? -1
+        let next = sources[(index + 1) % sources.count]
+        sourceBeforeSwitch = sources.first { Self.id(of: $0) == baseID } ?? current
+        select(next)
+        stats.switches += 1
+        return true
+    }
+
+    private func select(_ source: TISInputSource) {
+        if targetID == nil { waitingSince = SystemClock.nowMs() }
+        targetID = Self.id(of: source)
+        lastSelectedID = targetID
+        TISSelectInputSource(source)
+        if poll == nil {
+            let timer = Timer(timeInterval: 0.001, repeats: true) { _ in
+                MainActor.assumeIsolated { self.checkConfirmed() }
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            poll = timer
+        }
+    }
+
+    private func checkConfirmed() {
+        guard let targetID else { return }
+        let elapsed = SystemClock.nowMs() - waitingSince
+        let timedOut = elapsed > Self.confirmTimeoutMs
+        guard Self.currentID() == targetID || timedOut else { return }
+        if timedOut { stats.timeouts += 1 }
+        stats.lastSwitchMs = (elapsed * 10).rounded() / 10
+        finishSwitch()
+    }
+
+    private func finishSwitch() {
+        targetID = nil
+        poll?.invalidate()
+        poll = nil
+        policy.switchConfirmed()
+        replayHeld()
+        onChange?()
+    }
+
+    private func replayHeld() {
+        let source = CGEventSource(stateID: .privateState)
+        for key in held {
+            guard let event = CGEvent(keyboardEventSource: source, virtualKey: key.keyCode, keyDown: key.down)
+            else { continue }
+            event.flags = key.flags
+            event.setIntegerValueField(.eventSourceUserData, value: Self.marker)
+            event.post(tap: .cgSessionEventTap)
+        }
+        stats.replayed += held.count
+        held.removeAll()
+    }
+
+    private func sourceChanged() {
+        guard targetID == nil, let expected = lastSelectedID else { return }
+        let recentFnUp = SystemClock.nowMs() - fnUpAt < Self.systemSwitchWindowMs
+        if recentFnUp, Self.currentID() != expected, !systemAlsoSwitches {
+            systemAlsoSwitches = true
+            onChange?()
+        }
+    }
+
+    // MARK: - Input sources
+
+    private static func keyboardSources() -> [TISInputSource] {
+        let filter = [
+            kTISPropertyInputSourceCategory as String: kTISCategoryKeyboardInputSource as String,
+            kTISPropertyInputSourceIsSelectCapable as String: true,
+        ] as CFDictionary
+        return TISCreateInputSourceList(filter, false)?.takeRetainedValue() as? [TISInputSource] ?? []
+    }
+
+    private static func currentID() -> String? {
+        TISCopyCurrentKeyboardInputSource().map { id(of: $0.takeRetainedValue()) }
+    }
+
+    private static func id(of source: TISInputSource) -> String {
+        guard let pointer = TISGetInputSourceProperty(source, kTISPropertyInputSourceID) else { return "" }
+        return Unmanaged<CFString>.fromOpaque(pointer).takeUnretainedValue() as String
+    }
+}
+
+enum SystemClock {
+    static func nowMs() -> Double { Double(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)) / 1_000_000 }
+}
+
+private func switcherCallback(
+    proxy: CGEventTapProxy,
+    type: CGEventType,
+    event: CGEvent,
+    refcon: UnsafeMutableRawPointer?
+) -> Unmanaged<CGEvent>? {
+    guard let refcon else { return Unmanaged.passUnretained(event) }
+    let switcher = Unmanaged<Switcher>.fromOpaque(refcon).takeUnretainedValue()
+    let keyCode = UInt16(truncatingIfNeeded: event.getIntegerValueField(.keyboardEventKeycode))
+    let flags = event.flags
+    let isRepeat = event.getIntegerValueField(.keyboardEventAutorepeat) != 0
+    let isOurs = event.getIntegerValueField(.eventSourceUserData) == Switcher.marker
+    // The tap's run loop source is on the main run loop.
+    let verdict = MainActor.assumeIsolated {
+        switcher.handle(type: type, keyCode: keyCode, flags: flags, isRepeat: isRepeat, isOurs: isOurs)
+    }
+    switch verdict {
+    case .pass:
+        return Unmanaged.passUnretained(event)
+    case .passWithoutFn:
+        event.flags = flags.subtracting(.maskSecondaryFn)
+        return Unmanaged.passUnretained(event)
+    case .swallow:
+        return nil
+    }
+}
