@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds FnFix.app and packs it into a disk image with a
-# drag-to-Applications window: build/FnFix-<version>.dmg
+# drag-to-Applications window: build/FnFix.dmg
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -12,7 +12,7 @@ VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Resource
 VOLUME="FnFix"
 STAGE=build/dmg-stage
 RW=build/FnFix-rw.dmg
-DMG="build/FnFix-$VERSION.dmg"
+DMG="build/FnFix.dmg"
 
 rm -rf "$STAGE" "$RW" "$DMG"
 mkdir -p "$STAGE/.background"

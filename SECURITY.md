@@ -38,7 +38,7 @@ An attacker with root or the ability to bypass SIP can read any process's memory
 `scripts/security-check.sh` runs the checks below automatically and runs in CI on every push. Releases are built in GitHub Actions and carry a build provenance attestation:
 
 ```bash
-gh attestation verify FnFix-<version>.dmg --repo ItayLichtenstein/globe-key-language-fix
+gh attestation verify FnFix.dmg --repo ItayLichtenstein/globe-key-language-fix
 ```
 
 Manual checks:

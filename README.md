@@ -5,7 +5,7 @@
 ![Open source](https://img.shields.io/badge/open%20source-100%25-brightgreen)
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)
 
-**[⬇️ Download FnFix](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest)**, free and open source.
+**[⬇️ Download FnFix](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest/download/FnFix.dmg)**, free and open source.
 
 On macOS, the fn/🌐 key switches the input language only when it is **released**, and only if no other key was pressed while it was held. When typing fast, the next key often goes down before fn comes up, so the switch is cancelled (or a fn shortcut fires) and text comes out in the wrong language.
 
@@ -45,7 +45,7 @@ A menu bar app that switches the keyboard layout the moment fn goes **down**.
 
 ### Install
 
-1. Download `FnFix-<version>.dmg` from [Releases](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest) and open it.
+1. [Download FnFix.dmg](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest/download/FnFix.dmg) and open it.
 2. Drag **FnFix** onto **Applications**.
 3. Open FnFix from Applications. The app is not notarized by Apple, so the first time macOS blocks it: double-click **Open Privacy & Security** in the same window and follow the steps (**Open Anyway**).
 4. A short setup, in English or Hebrew, asks for two permissions one at a time: **Input Monitoring** (to see fn) and **Accessibility** (to replay keys). macOS does not let apps grant themselves these.
@@ -57,7 +57,7 @@ FnFix then starts with your Mac (switch it off in the menu).
 The disk image is built by [GitHub Actions]({R}/actions/workflows/release.yml) from the tagged commit, not on a personal machine, and comes with a signed [build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations). To check that a download was built from this source:
 
 ```bash
-gh attestation verify FnFix-<version>.dmg --repo ItayLichtenstein/globe-key-language-fix
+gh attestation verify FnFix.dmg --repo ItayLichtenstein/globe-key-language-fix
 ```
 
 Every push also runs [`scripts/security-check.sh`](scripts/security-check.sh), which fails the build unless: there are no dependencies and no networking APIs, FnFix has no file-writing code, the App Sandbox is the only entitlement, the hardened runtime is on, and only system libraries are linked. See [SECURITY.md](SECURITY.md).
