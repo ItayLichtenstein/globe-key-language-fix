@@ -43,14 +43,14 @@ tell application "Finder"
         try
             set pathbar visible of container window to false
         end try
-        set bounds of container window to {200, 120, 800, 548}
+        set bounds of container window to {200, 120, 840, 628}
         set opts to the icon view options of container window
         set arrangement of opts to not arranged
         set icon size of opts to 96
         set background picture of opts to file ".background:background.tiff"
-        set position of item "FnFix.app" of container window to {150, 130}
-        set position of item "Applications" of container window to {450, 130}
-        set position of item "Open Privacy & Security.html" of container window to {300, 290}
+        set position of item "FnFix.app" of container window to {170, 135}
+        set position of item "Applications" of container window to {470, 135}
+        set position of item "Open Privacy & Security.html" of container window to {320, 382}
         set extension hidden of item "Open Privacy & Security.html" to true
         update without registering applications
         delay 1

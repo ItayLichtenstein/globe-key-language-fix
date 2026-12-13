@@ -16,9 +16,11 @@ func png(width: Int, height: Int, draw: (CGSize) -> Void) -> Data {
     return rep.representation(using: .png, properties: [:])!
 }
 
-func drawText(_ text: String, size: CGFloat, weight: NSFont.Weight, color: NSColor, in rect: CGRect) {
+func drawText(_ text: String, size: CGFloat, weight: NSFont.Weight, color: NSColor, in rect: CGRect,
+              rightToLeft: Bool = false) {
     let style = NSMutableParagraphStyle()
     style.alignment = .center
+    style.baseWritingDirection = rightToLeft ? .rightToLeft : .leftToRight
     (text as NSString).draw(in: rect, withAttributes: [
         .font: NSFont.systemFont(ofSize: size, weight: weight),
         .foregroundColor: color,
@@ -71,35 +73,55 @@ for base in [16, 32, 128, 256, 512] {
     }
 }
 
-// Disk image background, 600 x 400 points. Drawn in 2x coordinates and
-// written at 1x and 2x; make-dmg.sh joins them into one HiDPI TIFF.
+// Disk image background, 640 x 480 points, with numbered steps in English
+// and Hebrew. Drawn in 2x coordinates and written at 1x and 2x;
+// make-dmg.sh joins them into one HiDPI TIFF. Item positions (in points,
+// from the top left) must match make-dmg.sh: FnFix (170, 135),
+// Applications (470, 135), Open Privacy & Security (320, 382).
+let W = 1280.0, H = 960.0
+
+/// A text line whose top edge is `top` points from the top of the window.
+func line(_ text: String, top: Double, size: CGFloat, weight: NSFont.Weight, color: NSColor) {
+    let hebrew = text.unicodeScalars.contains { (0x0590...0x05FF).contains($0.value) }
+    drawText(text, size: size, weight: weight, color: color,
+             in: CGRect(x: 0, y: H - 2 * top - Double(size) * 1.6, width: W, height: Double(size) * 1.6),
+             rightToLeft: hebrew)
+}
+
 func drawBackground(_ size: CGSize) {
-    NSGraphicsContext.current!.cgContext.scaleBy(x: size.width / 1200, y: size.height / 800)
-    let size = CGSize(width: 1200, height: 800)
+    NSGraphicsContext.current!.cgContext.scaleBy(x: size.width / W, y: size.height / H)
     NSColor(white: 0.97, alpha: 1).setFill()
-    CGRect(origin: .zero, size: size).fill()
-    let ink = NSColor(white: 0.25, alpha: 1)
-    drawText("Drag FnFix to Applications", size: 44, weight: .semibold, color: ink,
-             in: CGRect(x: 0, y: 670, width: 1200, height: 70))
-    // Arrow between the two icons (icons sit at x 300 and 900, y 130 from the top).
+    CGRect(x: 0, y: 0, width: W, height: H).fill()
+    let ink = NSColor(white: 0.2, alpha: 1)
+    let soft = NSColor(white: 0.45, alpha: 1)
+
+    line("1   Drag FnFix to Applications", top: 18, size: 34, weight: .semibold, color: ink)
+    line("גררו את FnFix אל Applications", top: 44, size: 26, weight: .regular, color: soft)
+
     let arrow = NSBezierPath()
-    arrow.move(to: CGPoint(x: 480, y: 540))
-    arrow.line(to: CGPoint(x: 700, y: 540))
-    arrow.move(to: CGPoint(x: 670, y: 570))
-    arrow.line(to: CGPoint(x: 710, y: 540))
-    arrow.line(to: CGPoint(x: 670, y: 510))
+    let y = H - 270
+    arrow.move(to: CGPoint(x: 470, y: y))
+    arrow.line(to: CGPoint(x: 800, y: y))
+    arrow.move(to: CGPoint(x: 770, y: y + 30))
+    arrow.line(to: CGPoint(x: 810, y: y))
+    arrow.line(to: CGPoint(x: 770, y: y - 30))
     arrow.lineWidth = 10
     arrow.lineCapStyle = .round
     arrow.lineJoinStyle = .round
-    ink.withAlphaComponent(0.6).setStroke()
+    ink.withAlphaComponent(0.5).setStroke()
     arrow.stroke()
-    // Divider, then the first-launch helper (its icon sits at y 290 from the top).
+
+    line("2   Double-click Applications and open FnFix", top: 234, size: 30, weight: .semibold, color: ink)
+    line("לחצו פעמיים על Applications ופתחו את FnFix", top: 258, size: 24, weight: .regular, color: soft)
+
     NSColor(white: 0.85, alpha: 1).setFill()
-    CGRect(x: 100, y: 370, width: 1000, height: 2).fill()
-    drawText("macOS blocked FnFix on first launch? Open this:",
-             size: 26, weight: .regular, color: NSColor(white: 0.4, alpha: 1),
-             in: CGRect(x: 0, y: 300, width: 1200, height: 45))
+    CGRect(x: 120, y: H - 2 * 288, width: W - 240, height: 2).fill()
+
+    line("3   macOS will block it. Double-click this and follow the steps", top: 296, size: 28, weight: .semibold, color: ink)
+    line("macOS יחסום אותו. לחצו פעמיים כאן ובצעו את ההוראות", top: 320, size: 24, weight: .regular, color: soft)
 }
-try png(width: 600, height: 400, draw: drawBackground).write(to: out.appendingPathComponent("background.png"))
-try png(width: 1200, height: 800, draw: drawBackground).write(to: out.appendingPathComponent("background@2x.png"))
+try png(width: Int(W / 2), height: Int(H / 2), draw: drawBackground)
+    .write(to: out.appendingPathComponent("background.png"))
+try png(width: Int(W), height: Int(H), draw: drawBackground)
+    .write(to: out.appendingPathComponent("background@2x.png"))
 print("Rendered art to \(out.path)")
