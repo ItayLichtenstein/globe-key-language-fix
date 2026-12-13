@@ -37,7 +37,7 @@ final class Switcher {
     private var poll: Timer?
 
     private(set) var stats = Stats()
-    /// Set when macOS also switched layouts on fn ("Press 🌐 key to" is not "Do Nothing").
+    /// Set once macOS was seen switching on fn as well; FnFix undoes that switch.
     private(set) var systemAlsoSwitches = false
     var onChange: (() -> Void)?
 
@@ -73,10 +73,6 @@ final class Switcher {
         CGEvent.tapEnable(tap: port, enable: true)
         self.port = port
         return true
-    }
-
-    func resetSystemSwitchWarning() {
-        systemAlsoSwitches = false
     }
 
     // MARK: - Events
@@ -214,16 +210,21 @@ final class Switcher {
         held.removeAll()
     }
 
+    /// macOS may still switch on fn release ("Press 🌐 key to" is not
+    /// "Do Nothing"). That second switch undoes ours, so put ours back.
     private func sourceChanged() {
-        if targetID == nil, let current = Self.currentID() {
-            order.noteActive(current, now: SystemClock.nowMs())
+        guard targetID == nil, let current = Self.currentID() else { return }
+        let now = SystemClock.nowMs()
+        if let expected = lastSelectedID, current != expected, now - fnUpAt < Self.systemSwitchWindowMs,
+           let source = Self.keyboardSources().first(where: { Self.id(of: $0) == expected }) {
+            select(source)
+            if !systemAlsoSwitches {
+                systemAlsoSwitches = true
+                onChange?()
+            }
+            return
         }
-        guard targetID == nil, let expected = lastSelectedID else { return }
-        let recentFnUp = SystemClock.nowMs() - fnUpAt < Self.systemSwitchWindowMs
-        if recentFnUp, Self.currentID() != expected, !systemAlsoSwitches {
-            systemAlsoSwitches = true
-            onChange?()
-        }
+        order.noteActive(current, now: now)
     }
 
     // MARK: - Input sources

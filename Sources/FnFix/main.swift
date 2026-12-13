@@ -8,7 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private let switcher = Switcher()
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    private lazy var setup = SetupWindow(switcher: switcher) { [weak self] in self?.tryStart() }
+    private lazy var setup = SetupWindow { [weak self] in self?.tryStart() }
     private var retry: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -16,7 +16,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         switcher.typesLettersInNewLanguage = UserDefaults.standard.bool(forKey: Self.lettersKey)
         switcher.onChange = { [weak self] in self?.switcherChanged() }
 
-        // Open at login is on by default; the setup window can turn it off.
+        // Open at login is on by default; the menu can turn it off.
         if !UserDefaults.standard.bool(forKey: Self.launchedBeforeKey) {
             UserDefaults.standard.set(true, forKey: Self.launchedBeforeKey)
             try? SMAppService.mainApp.register()
@@ -24,7 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         tryStart()
         if !switcher.isRunning {
-            setup.show()
+            setup.show()  // FnFix asks macOS for permissions only from this window.
             retry = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
                 MainActor.assumeIsolated { self.tryStart() }
             }
@@ -33,20 +33,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func tryStart() {
-        guard !switcher.isRunning, switcher.start() else { return }
+        // Creating the tap without permission makes macOS show its own dialog;
+        // wait until the setup window has walked the user through it.
+        guard !switcher.isRunning, CGPreflightListenEventAccess(), CGPreflightPostEventAccess(),
+              switcher.start() else { return }
         retry?.invalidate()
         retry = nil
         refresh()
     }
 
     private func switcherChanged() {
-        if switcher.systemAlsoSwitches { setup.show() }
         refresh()
     }
 
     private func refresh() {
-        let healthy = switcher.isRunning && !switcher.systemAlsoSwitches
-        item.button?.title = healthy ? "⌨︎" : "⌨︎ !"
+        item.button?.title = switcher.isRunning ? "⌨︎" : "⌨︎ !"
 
         let menu = NSMenu()
         func info(_ text: String) {
@@ -55,13 +56,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             menu.addItem(entry)
         }
         if !switcher.isRunning {
-            info("Waiting for permissions")
-        } else if switcher.systemAlsoSwitches {
-            info("macOS also switches on fn: set 🌐 to Do Nothing")
+            info("Setup not finished")
         } else {
             let s = switcher.stats
             info("Switches \(s.switches) · reverted \(s.reverts) · replayed keys \(s.replayed)")
-            info("Last switch took \(s.lastSwitchMs) ms")
         }
         menu.addItem(.separator())
 
@@ -70,6 +68,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         letters.target = self
         letters.state = switcher.typesLettersInNewLanguage ? .on : .off
         menu.addItem(letters)
+
+        let login = NSMenuItem(title: "Open at login", action: #selector(toggleLogin), keyEquivalent: "")
+        login.target = self
+        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        menu.addItem(login)
+
+        if switcher.systemAlsoSwitches {
+            let tip = NSMenuItem(title: "Smoother: set 🌐 key to “Do Nothing”…",
+                                 action: #selector(openKeyboardSettings), keyEquivalent: "")
+            tip.target = self
+            menu.addItem(tip)
+        }
 
         let setupItem = NSMenuItem(title: "Setup…", action: #selector(showSetup), keyEquivalent: "")
         setupItem.target = self
@@ -84,6 +94,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         switcher.typesLettersInNewLanguage.toggle()
         UserDefaults.standard.set(switcher.typesLettersInNewLanguage, forKey: Self.lettersKey)
         refresh()
+    }
+
+    @objc private func toggleLogin() {
+        let service = SMAppService.mainApp
+        if service.status == .enabled { try? service.unregister() } else { try? service.register() }
+        refresh()
+    }
+
+    @objc private func openKeyboardSettings() {
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension")!)
     }
 
     @objc private func showSetup() {
