@@ -2,14 +2,47 @@
 
 On macOS, the fn/🌐 key switches the input language only when it is **released**, and only if no other key was pressed while it was held. When typing fast, the next key often goes down before fn comes up, so the switch is cancelled (or a fn shortcut fires) and text comes out in the wrong language.
 
-This project measures the problem first, then fixes it.
+This project measures the problem, then fixes it.
 
 ## Status
 
 | Stage | State |
 | --- | --- |
 | **GlobeMeter**: measure how often and why the switch fails | ✅ working |
-| Switcher: switch on press, handle fn + letter | planned, shaped by the measurements |
+| **FnSwitcher**: switch on press, handle fn + letter | 🧪 prototype, in daily testing |
+
+## Findings so far
+
+In a typing test of 142 fn presses, 77% did not switch the language. Every miss came from key overlap: a letter pressed before fn was released (82%), or a key still held when fn went down (17%). When macOS did switch, it took about 29 ms after release, so the system is not slow; it is the release-only, cancel-on-overlap rule. Real-use numbers will replace these.
+
+Existing tools ([GlobeSwitch](https://github.com/sic1987/GlobeSwitch), [Globe](https://github.com/coolswood/globe), Karabiner-Elements `to_if_alone`) also switch on release and cancel on overlap, so they miss the same cases.
+
+## FnSwitcher
+
+A menu bar app that switches to the next keyboard layout the moment fn goes **down**.
+
+- Keys typed while the switch is in flight (1–30 ms) are held back and replayed once the new layout is active, so they come out in the new language.
+- **fn + letter** switches and types the letter instead of running the fn shortcut (e.g. fn+N). This can be turned off in the menu.
+- **fn + arrow, Delete, F-keys, or fn + Control/Option/Command/Shift** keep their meaning: the switch is reverted and the keys pass through unchanged.
+- If macOS is still set to switch on fn as well, FnSwitcher detects the double switch and shows the setup window.
+
+**Limitation:** with the fn + letter option on, fn + letter system shortcuts (fn+N, fn+E, fn+F…) do not run.
+
+### Build and run
+
+```bash
+scripts/build-app.sh FnSwitcher
+open build/FnSwitcher.app
+```
+
+A setup window lists each step with a button to the right System Settings page:
+
+1. Input Monitoring
+2. Accessibility
+3. Keyboard → *Press 🌐 key to* → **Do Nothing**
+4. Open at login (optional)
+
+macOS does not let apps grant themselves these permissions.
 
 ## GlobeMeter
 
@@ -27,7 +60,7 @@ It never records which key was pressed. See [SECURITY.md](SECURITY.md).
 Requires macOS 14+ and the Xcode Command Line Tools (full Xcode not needed).
 
 ```bash
-scripts/build-app.sh
+scripts/build-app.sh GlobeMeter
 open build/GlobeMeter.app
 ```
 
@@ -50,8 +83,9 @@ scripts/test.sh
 ## Project layout
 
 ```
-Sources/GlobeMeterCore   pure logic: key categories, episode state machine, record format
-Sources/GlobeMeter       macOS glue: event tap, input source, log file, menu
+Sources/GlobeMeterCore   pure logic: key categories, episode state machine, record format, switch policy
+Sources/GlobeMeter       measurement app: listen-only event tap, input source, log file, menu
+Sources/FnSwitcher       switcher app: active event tap, input source switching, setup window
 Tests/                   unit tests (Swift Testing)
 analysis/                analysis script (Python, standard library only)
 scripts/                 build and test scripts

@@ -1,8 +1,10 @@
 # Security
 
-GlobeMeter needs Input Monitoring, the same permission a keylogger needs. This document states what it does with it and how to verify that.
+Both apps see every key press, the same access a keylogger has. This document states what they do with it and how to verify that.
 
-## Threat model
+## GlobeMeter threat model
+
+GlobeMeter needs Input Monitoring and only observes.
 
 | Risk | Mitigation |
 | --- | --- |
@@ -13,6 +15,20 @@ GlobeMeter needs Input Monitoring, the same permission a keylogger needs. This d
 | Passwords | In secure text fields macOS enables Secure Input and withholds key events from taps. |
 | Data at rest | Records stay in the app's sandbox container. They contain timings, counts, input source IDs and the frontmost app's bundle ID. |
 
+## FnSwitcher threat model
+
+FnSwitcher needs Input Monitoring and Accessibility, because it must hold back and replay keys. It has more power than GlobeMeter, and stores nothing at all.
+
+| Risk | Mitigation |
+| --- | --- |
+| Keystrokes written to disk | FnSwitcher has no file-writing code. Its only stored setting is one boolean (the fn + letter option) in its sandboxed preferences. |
+| Keystrokes kept in memory | Key codes are kept only for keys typed while a switch is in flight, and the buffer is emptied when the switch completes (or after 200 ms). Outside an fn press nothing is buffered. |
+| Keystrokes leaving the machine | No networking code; sandboxed with no network entitlement. |
+| Altering what you type | Only three changes are possible, all limited to an fn press: a key is delayed and replayed unchanged, the fn flag is removed from a typing key, or an auto-repeat during a switch is dropped. The rules live in `FnSwitchPolicy` and are unit-tested. |
+| Other apps abusing replayed events | Replayed events carry a private marker so FnSwitcher does not process them twice; they are ordinary key events otherwise. |
+| Code injection inheriting the permission | Hardened Runtime, no third-party dependencies, plugins or auto-update. |
+| Passwords | In secure text fields macOS enables Secure Input and withholds key events from taps. |
+
 ## Out of scope
 
 An attacker with root or the ability to bypass SIP can read any process's memory or install their own keylogger; this app adds nothing to that.
@@ -22,9 +38,13 @@ An attacker with root or the ability to bypass SIP can read any process's memory
 ```bash
 # Entitlements: only the sandbox, nothing else
 codesign -d --entitlements - build/GlobeMeter.app
+codesign -d --entitlements - build/FnSwitcher.app
 
 # Hardened runtime flag ("runtime") is set
-codesign -dv build/GlobeMeter.app 2>&1 | grep flags
+codesign -dv build/FnSwitcher.app 2>&1 | grep flags
+
+# FnSwitcher writes no files
+grep -rnE "FileManager|FileHandle|write\(" Sources/FnSwitcher/
 
 # No networking APIs in the source
 grep -rnE "URLSession|Network|socket|NWConnection" Sources/
