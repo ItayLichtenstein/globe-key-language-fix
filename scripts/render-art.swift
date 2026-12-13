@@ -73,13 +73,22 @@ for base in [16, 32, 128, 256, 512] {
     }
 }
 
-// Disk image background, 640 x 480 points, with numbered steps in English
+// Rounded icon for the "Open FnFix" alias: Finder shows custom icons as-is,
+// without the system's rounded mask, so draw the mask and margin here.
+let rounded = png(width: 1024, height: 1024) { size in
+    let rect = CGRect(x: 100, y: 100, width: 824, height: 824)
+    NSBezierPath(roundedRect: rect, xRadius: 185, yRadius: 185).addClip()
+    NSImage(contentsOf: iconset.appendingPathComponent("icon_512x512@2x.png"))!.draw(in: rect)
+}
+try rounded.write(to: out.appendingPathComponent("FnFix-rounded.png"))
+
+// Disk image background, 640 x 500 points, with numbered steps in English
 // and Hebrew. Drawn in 2x coordinates and written at 1x and 2x;
 // make-dmg.sh joins them into one HiDPI TIFF. Item positions (in points,
 // from the top left) must match make-dmg.sh:
 //   FnFix (170, 125)        Applications (470, 125)
-//   Privacy & Security (470, 388)
-let W = 1280.0, H = 960.0
+//   Open FnFix (170, 400)   Privacy & Security (470, 400)
+let W = 1280.0, H = 1000.0
 
 /// A text line centered on `center` (points from the left; nil = window
 /// center) whose top edge is `top` points from the top of the window.
@@ -119,18 +128,17 @@ func drawBackground(_ size: CGSize) {
     NSColor(white: 0.85, alpha: 1).setFill()
     CGRect(x: 120, y: H - 2 * 222, width: W - 240, height: 2).fill()
 
-    line("2   Open FnFix", top: 236, size: 28, weight: .semibold, color: ink, center: 170)
-    line("Double-click Applications above,", top: 262, size: 22, weight: .regular, color: soft, center: 170)
-    line("then FnFix.", top: 282, size: 22, weight: .regular, color: soft, center: 170)
-    line("A warning appears: click Done.", top: 302, size: 22, weight: .semibold, color: soft, center: 170)
-    line("לחצו פעמיים על Applications ואז על FnFix.", top: 330, size: 22, weight: .regular, color: soft, center: 170)
-    line("תופיע אזהרה: לחצו ״סיום״.", top: 350, size: 22, weight: .semibold, color: soft, center: 170)
+    line("2   Open FnFix", top: 230, size: 28, weight: .semibold, color: ink, center: 170)
+    line("Double-click below.", top: 254, size: 22, weight: .regular, color: soft, center: 170)
+    line("A warning appears: click Done.", top: 274, size: 22, weight: .semibold, color: soft, center: 170)
+    line("לחצו פעמיים למטה.", top: 298, size: 22, weight: .regular, color: soft, center: 170)
+    line("תופיע אזהרה: לחצו ״סיום״.", top: 318, size: 22, weight: .semibold, color: soft, center: 170)
 
-    line("3   Allow FnFix", top: 236, size: 28, weight: .semibold, color: ink, center: 470)
-    line("Double-click below, scroll down,", top: 262, size: 22, weight: .regular, color: soft, center: 470)
-    line("click Open Anyway.", top: 282, size: 22, weight: .semibold, color: soft, center: 470)
-    line("לחצו פעמיים למטה, גללו למטה,", top: 310, size: 22, weight: .regular, color: soft, center: 470)
-    line("ולחצו ״פתח בכל זאת״.", top: 330, size: 22, weight: .semibold, color: soft, center: 470)
+    line("3   Allow FnFix", top: 230, size: 28, weight: .semibold, color: ink, center: 470)
+    line("Double-click below, scroll down,", top: 254, size: 22, weight: .regular, color: soft, center: 470)
+    line("click Open Anyway.", top: 274, size: 22, weight: .semibold, color: soft, center: 470)
+    line("לחצו פעמיים למטה, גללו למטה,", top: 298, size: 22, weight: .regular, color: soft, center: 470)
+    line("ולחצו ״פתח בכל זאת״.", top: 318, size: 22, weight: .semibold, color: soft, center: 470)
 }
 try png(width: Int(W / 2), height: Int(H / 2), draw: drawBackground)
     .write(to: out.appendingPathComponent("background.png"))

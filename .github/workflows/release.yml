@@ -20,7 +20,11 @@ jobs:
       - name: Unit tests
         run: scripts/test.sh
       - name: Build disk image
-        run: scripts/make-dmg.sh
+        # The Open FnFix shortcut is a Finder alias, which needs its target
+        # to exist; an empty placeholder is enough on the build runner.
+        run: |
+          mkdir -p /Applications/FnFix.app
+          scripts/make-dmg.sh
       - name: Security checks
         run: scripts/security-check.sh
       - name: Checksum

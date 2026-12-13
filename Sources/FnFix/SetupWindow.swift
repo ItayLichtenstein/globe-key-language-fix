@@ -7,7 +7,7 @@ import AppKit
 @MainActor
 final class SetupWindow: NSObject, NSWindowDelegate {
     enum Step: Int {
-        case inputMonitoring, accessibility, done
+        case inputMonitoring, accessibility, restart, done
     }
 
     enum Language: String {
@@ -22,6 +22,8 @@ final class SetupWindow: NSObject, NSWindowDelegate {
     private var shownStep: Step?
     private var requested: Set<Step> = []
     private let onTick: () -> Void
+    private let isRunning: () -> Bool
+    static let completedKey = "setupCompleted"
 
     private let languagePicker = NSSegmentedControl(labels: ["English", "עברית"], trackingMode: .selectOne,
                                                     target: nil, action: nil)
@@ -30,6 +32,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
     private let bodyLabel = NSTextField(wrappingLabelWithString: "")
     private let button = NSButton(title: "", target: nil, action: nil)
     private let helpLink = NSButton(title: "", target: nil, action: nil)
+    private var header: NSView?
 
     private var language: Language {
         didSet {
@@ -38,7 +41,8 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         }
     }
 
-    init(onTick: @escaping () -> Void) {
+    init(isRunning: @escaping () -> Bool, onTick: @escaping () -> Void) {
+        self.isRunning = isRunning
         self.onTick = onTick
         if let saved = UserDefaults.standard.string(forKey: Self.languageKey), let lang = Language(rawValue: saved) {
             language = lang
@@ -51,7 +55,11 @@ final class SetupWindow: NSObject, NSWindowDelegate {
 
     var currentStep: Step {
         if !CGPreflightListenEventAccess() { return .inputMonitoring }
-        if !CGPreflightPostEventAccess() { return .accessibility }
+        // The Accessibility switch is what the user turns on; either check
+        // can lag behind it, so accept whichever reports it first.
+        if !(CGPreflightPostEventAccess() || AXIsProcessTrusted()) { return .accessibility }
+        // Both granted, but macOS sometimes applies them only after a restart.
+        if !isRunning() { return .restart }
         return .done
     }
 
@@ -102,10 +110,18 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         helpLink.contentTintColor = .linkColor
         helpLink.font = .systemFont(ofSize: 12)
 
-        let top = NSStackView(views: [progress, NSView(), languagePicker])
+        let icon = NSImageView(image: NSApp.applicationIconImage)
+        icon.widthAnchor.constraint(equalToConstant: 26).isActive = true
+        icon.heightAnchor.constraint(equalToConstant: 26).isActive = true
+        let name = NSTextField(labelWithString: "FnFix")
+        name.font = .systemFont(ofSize: 15, weight: .semibold)
+        let top = NSStackView(views: [icon, name, NSView(), languagePicker])
         top.orientation = .horizontal
+        top.spacing = 8
+        // The header keeps its left-to-right order in both languages.
+        header = top
 
-        let stack = NSStackView(views: [top, titleLabel, bodyLabel, button, helpLink])
+        let stack = NSStackView(views: [top, progress, titleLabel, bodyLabel, button, helpLink])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 14
@@ -124,7 +140,9 @@ final class SetupWindow: NSObject, NSWindowDelegate {
             stack.topAnchor.constraint(equalTo: container.topAnchor, constant: 18),
             stack.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -20),
         ])
-        for view in [top, titleLabel, bodyLabel, helpLink] {
+        stack.setCustomSpacing(18, after: top)
+        stack.setCustomSpacing(4, after: progress)
+        for view in [top, progress, titleLabel, bodyLabel, helpLink] {
             view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         }
         for label in [titleLabel, bodyLabel] {
@@ -135,6 +153,8 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: Self.width, height: 250),
                               styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.title = "FnFix"
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
         window.contentView = container
         window.isReleasedWhenClosed = false
         window.delegate = self
@@ -177,6 +197,8 @@ final class SetupWindow: NSObject, NSWindowDelegate {
             view.subviews.forEach(setDirection)
         }
         if let content = window?.contentView { setDirection(content) }
+        header?.userInterfaceLayoutDirection = .leftToRight
+        progress.alignment = alignment
         window?.layoutIfNeeded()
         if let window, let content = window.contentView {
             // Grow or shrink the window to fit the text of this step.
@@ -230,13 +252,24 @@ final class SetupWindow: NSObject, NSWindowDelegate {
             } else {
                 Self.openPrivacy("Privacy_Accessibility")
             }
+        case .restart:
+            Self.relaunch()
         case .done:
+            UserDefaults.standard.set(true, forKey: Self.completedKey)
             window?.close()
         }
     }
 
     @objc private func revealApp() {
         NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+    }
+
+    private static func relaunch() {
+        let config = NSWorkspace.OpenConfiguration()
+        config.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config) { _, _ in
+            DispatchQueue.main.async { NSApp.terminate(nil) }
+        }
     }
 
     private static func openPrivacy(_ anchor: String) {
@@ -261,7 +294,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         case (.inputMonitoring, .hebrew):
             return Text(progress: "שלב 1 מתוך 2",
                         title: "לאפשר ל-FnFix לראות את מקש ה-fn",
-                        body: "לחץ אישור, ואז הדלק את FnFix בהגדרות המערכת.\nאם macOS מבקש לפתוח מחדש את FnFix, לחץ ״צא ופתח מחדש״.",
+                        body: "לחץ אישור, ואז הדלק את FnFix בהגדרות המערכת.\nאם macOS מבקש לפתוח מחדש את FnFix, לחץ ״סיום ופתיחה מחדש״.",
                         button: "אישור",
                         help: "FnFix לא ברשימה? הצג אותו ב-Finder וגרור אותו אליה.")
         case (.accessibility, .english):
@@ -276,16 +309,28 @@ final class SetupWindow: NSObject, NSWindowDelegate {
                         body: "לחץ אישור, ואז הדלק את FnFix בהגדרות המערכת.",
                         button: "אישור",
                         help: "FnFix לא ברשימה? הצג אותו ב-Finder וגרור אותו אליה.")
+        case (.restart, .english):
+            return Text(progress: "Almost done",
+                        title: "Restart FnFix",
+                        body: "macOS turns on the new permissions after FnFix restarts.",
+                        button: "Restart FnFix",
+                        help: "")
+        case (.restart, .hebrew):
+            return Text(progress: "כמעט סיום",
+                        title: "הפעל מחדש את FnFix",
+                        body: "macOS מפעיל את ההרשאות החדשות אחרי ש-FnFix נפתח מחדש.",
+                        button: "הפעלה מחדש",
+                        help: "")
         case (.done, .english):
             return Text(progress: "Done",
                         title: "FnFix is ready",
-                        body: "Press fn to switch language. FnFix lives in the menu bar (⌨︎) and starts with your Mac.",
+                        body: "Try it now: type, press fn, and keep typing. The language switches the moment fn goes down.\nFnFix lives in the menu bar (⌨︎) and starts with your Mac. You can eject the FnFix disk.",
                         button: "Close",
                         help: "")
         case (.done, .hebrew):
             return Text(progress: "סיום",
                         title: "FnFix מוכן",
-                        body: "לחץ על fn כדי להחליף שפה. FnFix נמצא בשורת התפריטים למעלה (⌨︎) ונפתח עם המחשב.",
+                        body: "נסה עכשיו: הקלד, לחץ על fn והמשך להקליד. השפה מתחלפת ברגע שלוחצים על fn.\nFnFix נמצא בשורת התפריטים למעלה (⌨︎) ונפתח עם המחשב. אפשר להוציא את דיסק ההתקנה של FnFix.",
                         button: "סגירה",
                         help: "")
         }

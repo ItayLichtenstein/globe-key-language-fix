@@ -8,7 +8,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private let switcher = Switcher()
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    private lazy var setup = SetupWindow { [weak self] in self?.tryStart() }
+    private lazy var setup = SetupWindow(isRunning: { [weak self] in self?.switcher.isRunning ?? false },
+                                         onTick: { [weak self] in self?.tryStart() })
     private var retry: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -29,8 +30,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         tryStart()
-        if !switcher.isRunning {
+        // Show setup until it has been completed once (including its final
+        // "ready" screen after a restart).
+        if !switcher.isRunning || !UserDefaults.standard.bool(forKey: SetupWindow.completedKey) {
             setup.show()  // FnFix asks macOS for permissions only from this window.
+        }
+        if !switcher.isRunning {
             retry = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
                 MainActor.assumeIsolated { self.tryStart() }
             }
@@ -41,7 +46,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func tryStart() {
         // Creating the tap without permission makes macOS show its own dialog;
         // wait until the setup window has walked the user through it.
-        guard !switcher.isRunning, CGPreflightListenEventAccess(), CGPreflightPostEventAccess(),
+        guard !switcher.isRunning, CGPreflightListenEventAccess(),
+              CGPreflightPostEventAccess() || AXIsProcessTrusted(),
               switcher.start() else { return }
         retry?.invalidate()
         retry = nil
