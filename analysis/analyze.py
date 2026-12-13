@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Summarise GlobeMeter records: how often fn fails to switch, and why.
 
-Usage: analyze.py [records.jsonl]
+Usage: analyze.py [records.jsonl] [--since 2026-12-13T17:00:00Z]
+
+--since keeps only presses that started at or after that time (e.g. after
+FnFix was installed), to compare with and without it.
 Standard library only.
 """
 
@@ -124,4 +127,14 @@ def report(records):
 
 
 if __name__ == "__main__":
-    report(load(sys.argv[1] if len(sys.argv) > 1 else DEFAULT_PATH))
+    args = sys.argv[1:]
+    since = None
+    if "--since" in args:
+        i = args.index("--since")
+        since = args[i + 1]
+        del args[i:i + 2]
+    records = load(args[0] if args else DEFAULT_PATH)
+    if since:
+        records = [r for r in records if r.get("startedAt", "") >= since]
+        print(f"Presses since {since}")
+    report(records)
