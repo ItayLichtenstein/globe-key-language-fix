@@ -71,8 +71,11 @@ for base in [16, 32, 128, 256, 512] {
     }
 }
 
-// Disk image background, 600 x 400 points (drawn at 2x).
-let bg = png(width: 1200, height: 800) { size in
+// Disk image background, 600 x 400 points. Drawn in 2x coordinates and
+// written at 1x and 2x; make-dmg.sh joins them into one HiDPI TIFF.
+func drawBackground(_ size: CGSize) {
+    NSGraphicsContext.current!.cgContext.scaleBy(x: size.width / 1200, y: size.height / 800)
+    let size = CGSize(width: 1200, height: 800)
     NSColor(white: 0.97, alpha: 1).setFill()
     CGRect(origin: .zero, size: size).fill()
     let ink = NSColor(white: 0.25, alpha: 1)
@@ -94,5 +97,6 @@ let bg = png(width: 1200, height: 800) { size in
              size: 26, weight: .regular, color: NSColor(white: 0.4, alpha: 1),
              in: CGRect(x: 60, y: 60, width: 1080, height: 100))
 }
-try bg.write(to: out.appendingPathComponent("background.png"))
+try png(width: 600, height: 400, draw: drawBackground).write(to: out.appendingPathComponent("background.png"))
+try png(width: 1200, height: 800, draw: drawBackground).write(to: out.appendingPathComponent("background@2x.png"))
 print("Rendered art to \(out.path)")

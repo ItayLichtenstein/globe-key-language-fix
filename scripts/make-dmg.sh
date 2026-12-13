@@ -18,7 +18,8 @@ rm -rf "$STAGE" "$RW" "$DMG"
 mkdir -p "$STAGE/.background"
 cp -R build/FnFix.app "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
-cp build/art/background.png "$STAGE/.background/background.png"
+tiffutil -cathidpicheck build/art/background.png build/art/background@2x.png \
+    -out "$STAGE/.background/background.tiff"
 
 hdiutil create -quiet -volname "$VOLUME" -srcfolder "$STAGE" -fs HFS+ -format UDRW -size 20m "$RW"
 DEVICE=$(hdiutil attach -readwrite -noverify -noautoopen "$RW" | awk '/Apple_HFS/ {print $1}')
@@ -32,11 +33,14 @@ tell application "Finder"
         set current view of container window to icon view
         set toolbar visible of container window to false
         set statusbar visible of container window to false
+        try
+            set pathbar visible of container window to false
+        end try
         set bounds of container window to {200, 120, 800, 548}
         set opts to the icon view options of container window
         set arrangement of opts to not arranged
         set icon size of opts to 112
-        set background picture of opts to file ".background:background.png"
+        set background picture of opts to file ".background:background.tiff"
         set position of item "FnFix.app" of container window to {150, 180}
         set position of item "Applications" of container window to {450, 180}
         update without registering applications
