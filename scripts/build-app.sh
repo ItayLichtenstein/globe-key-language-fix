@@ -11,6 +11,10 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 cp .build/release/"$NAME" "$APP/Contents/MacOS/"
 cp "Resources/$NAME/Info.plist" "$APP/Contents/"
+if [ -f "build/art/$NAME.icns" ]; then
+    mkdir -p "$APP/Contents/Resources"
+    cp "build/art/$NAME.icns" "$APP/Contents/Resources/"
+fi
 
 codesign --force --options runtime \
     --entitlements "Resources/$NAME/$NAME.entitlements" \

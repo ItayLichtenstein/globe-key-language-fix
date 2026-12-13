@@ -1,0 +1,81 @@
+// Renders the app icon set and the disk image background.
+// Usage: swift scripts/render-art.swift <output-dir>
+import AppKit
+
+let out = URL(fileURLWithPath: CommandLine.arguments[1])
+try FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+
+func png(width: Int, height: Int, draw: (CGSize) -> Void) -> Data {
+    let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height,
+                               bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                               colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+    draw(CGSize(width: width, height: height))
+    NSGraphicsContext.restoreGraphicsState()
+    return rep.representation(using: .png, properties: [:])!
+}
+
+func drawText(_ text: String, size: CGFloat, weight: NSFont.Weight, color: NSColor, in rect: CGRect) {
+    let style = NSMutableParagraphStyle()
+    style.alignment = .center
+    (text as NSString).draw(in: rect, withAttributes: [
+        .font: NSFont.systemFont(ofSize: size, weight: weight),
+        .foregroundColor: color,
+        .paragraphStyle: style,
+    ])
+}
+
+// App icon: a rounded square with a globe and a downward arrow (press).
+let iconset = out.appendingPathComponent("FnSwitcher.iconset")
+try FileManager.default.createDirectory(at: iconset, withIntermediateDirectories: true)
+for base in [16, 32, 128, 256, 512] {
+    for scale in [1, 2] {
+        let px = base * scale
+        let data = png(width: px, height: px) { size in
+            let s = size.width
+            let rect = CGRect(x: s * 0.1, y: s * 0.1, width: s * 0.8, height: s * 0.8)
+            let path = NSBezierPath(roundedRect: rect, xRadius: s * 0.18, yRadius: s * 0.18)
+            NSGradient(starting: NSColor(red: 0.20, green: 0.50, blue: 0.98, alpha: 1),
+                       ending: NSColor(red: 0.10, green: 0.30, blue: 0.80, alpha: 1))!.draw(in: path, angle: -90)
+            let config = NSImage.SymbolConfiguration(pointSize: s * 0.42, weight: .medium)
+                .applying(.init(paletteColors: [.white]))
+            if let globe = NSImage(systemSymbolName: "globe", accessibilityDescription: nil)?
+                .withSymbolConfiguration(config) {
+                let g = globe.size
+                globe.draw(in: CGRect(x: (s - g.width) / 2, y: (s - g.height) / 2 + s * 0.04,
+                                      width: g.width, height: g.height))
+            }
+            drawText("fn", size: s * 0.11, weight: .bold, color: .white.withAlphaComponent(0.9),
+                     in: CGRect(x: 0, y: s * 0.13, width: s, height: s * 0.15))
+        }
+        let name = scale == 1 ? "icon_\(base)x\(base).png" : "icon_\(base)x\(base)@2x.png"
+        try data.write(to: iconset.appendingPathComponent(name))
+    }
+}
+
+// Disk image background, 600 x 400 points (drawn at 2x).
+let bg = png(width: 1200, height: 800) { size in
+    NSColor(white: 0.97, alpha: 1).setFill()
+    CGRect(origin: .zero, size: size).fill()
+    let ink = NSColor(white: 0.25, alpha: 1)
+    drawText("Drag FnSwitcher to Applications", size: 44, weight: .semibold, color: ink,
+             in: CGRect(x: 0, y: 650, width: 1200, height: 70))
+    // Arrow between the two icons (icons sit at x 300 and 900, y 440 from the top).
+    let arrow = NSBezierPath()
+    arrow.move(to: CGPoint(x: 470, y: 440))
+    arrow.line(to: CGPoint(x: 710, y: 440))
+    arrow.move(to: CGPoint(x: 680, y: 470))
+    arrow.line(to: CGPoint(x: 720, y: 440))
+    arrow.line(to: CGPoint(x: 680, y: 410))
+    arrow.lineWidth = 10
+    arrow.lineCapStyle = .round
+    arrow.lineJoinStyle = .round
+    ink.withAlphaComponent(0.6).setStroke()
+    arrow.stroke()
+    drawText("First launch: if macOS says it can't verify the developer,\nopen System Settings → Privacy & Security and click Open Anyway.",
+             size: 26, weight: .regular, color: NSColor(white: 0.4, alpha: 1),
+             in: CGRect(x: 60, y: 60, width: 1080, height: 100))
+}
+try bg.write(to: out.appendingPathComponent("background.png"))
+print("Rendered art to \(out.path)")
