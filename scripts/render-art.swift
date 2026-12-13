@@ -80,22 +80,25 @@ func drawBackground(_ size: CGSize) {
     CGRect(origin: .zero, size: size).fill()
     let ink = NSColor(white: 0.25, alpha: 1)
     drawText("Drag FnFix to Applications", size: 44, weight: .semibold, color: ink,
-             in: CGRect(x: 0, y: 650, width: 1200, height: 70))
-    // Arrow between the two icons (icons sit at x 300 and 900, y 440 from the top).
+             in: CGRect(x: 0, y: 670, width: 1200, height: 70))
+    // Arrow between the two icons (icons sit at x 300 and 900, y 130 from the top).
     let arrow = NSBezierPath()
-    arrow.move(to: CGPoint(x: 470, y: 440))
-    arrow.line(to: CGPoint(x: 710, y: 440))
-    arrow.move(to: CGPoint(x: 680, y: 470))
-    arrow.line(to: CGPoint(x: 720, y: 440))
-    arrow.line(to: CGPoint(x: 680, y: 410))
+    arrow.move(to: CGPoint(x: 480, y: 540))
+    arrow.line(to: CGPoint(x: 700, y: 540))
+    arrow.move(to: CGPoint(x: 670, y: 570))
+    arrow.line(to: CGPoint(x: 710, y: 540))
+    arrow.line(to: CGPoint(x: 670, y: 510))
     arrow.lineWidth = 10
     arrow.lineCapStyle = .round
     arrow.lineJoinStyle = .round
     ink.withAlphaComponent(0.6).setStroke()
     arrow.stroke()
-    drawText("First launch: if macOS says it can't verify the developer,\nopen System Settings → Privacy & Security and click Open Anyway.",
+    // Divider, then the first-launch helper (its icon sits at y 290 from the top).
+    NSColor(white: 0.85, alpha: 1).setFill()
+    CGRect(x: 100, y: 370, width: 1000, height: 2).fill()
+    drawText("macOS blocked FnFix on first launch? Open this:",
              size: 26, weight: .regular, color: NSColor(white: 0.4, alpha: 1),
-             in: CGRect(x: 60, y: 60, width: 1080, height: 100))
+             in: CGRect(x: 0, y: 300, width: 1200, height: 45))
 }
 try png(width: 600, height: 400, draw: drawBackground).write(to: out.appendingPathComponent("background.png"))
 try png(width: 1200, height: 800, draw: drawBackground).write(to: out.appendingPathComponent("background@2x.png"))
