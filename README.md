@@ -47,7 +47,7 @@ A menu bar app that switches the keyboard layout the moment fn goes **down**.
 
 1. [Download FnFix.dmg](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest/download/FnFix.dmg) and open it.
 2. Drag **FnFix** onto **Applications**.
-3. Open FnFix from Applications. The app is not notarized by Apple, so the first time macOS blocks it: double-click **Open Privacy & Security** in the same window and follow the steps (**Open Anyway**).
+3. Double-click **Open FnFix** in the same window. The app is not notarized by Apple, so the first time macOS blocks it: double-click **Privacy & Security** in the same window, scroll down and click **Open Anyway**.
 4. A short setup, in English or Hebrew, asks for two permissions one at a time: **Input Monitoring** (to see fn) and **Accessibility** (to replay keys). macOS does not let apps grant themselves these.
 
 FnFix then starts with your Mac (switch it off in the menu).
