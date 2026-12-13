@@ -324,13 +324,13 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         case (.done, .english):
             return Text(progress: "Done",
                         title: "FnFix is ready",
-                        body: "Try it now: type, press fn, and keep typing. The language switches the moment fn goes down.\nFnFix lives in the menu bar (⌨︎) and starts with your Mac. You can eject the FnFix disk.",
+                        body: "Try it now: type, press fn, and keep typing. The language switches the moment fn goes down.\nFnFix runs in the menu bar at the top (globe icon) and starts with your Mac.\nYou can now close the install window and delete FnFix.dmg from Downloads.",
                         button: "Close",
                         help: "")
         case (.done, .hebrew):
             return Text(progress: "סיום",
                         title: "FnFix מוכן",
-                        body: "נסה עכשיו: הקלד, לחץ על fn והמשך להקליד. השפה מתחלפת ברגע שלוחצים על fn.\nFnFix נמצא בשורת התפריטים למעלה (⌨︎) ונפתח עם המחשב. אפשר להוציא את דיסק ההתקנה של FnFix.",
+                        body: "נסה עכשיו: הקלד, לחץ על fn והמשך להקליד. השפה מתחלפת ברגע שלוחצים על fn.\nFnFix נמצא בשורת התפריטים למעלה (סמל גלובוס) ונפתח עם המחשב.\nעכשיו אפשר לסגור את חלון ההתקנה ולמחוק את FnFix.dmg מתיקיית ההורדות.",
                         button: "סגירה",
                         help: "")
         }

@@ -59,7 +59,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func refresh() {
-        item.button?.title = switcher.isRunning ? "⌨︎" : "⌨︎ !"
+        // Monochrome template globe, like the 🌐 key; a warning sign while setup is unfinished.
+        let symbol = switcher.isRunning ? "globe" : "exclamationmark.triangle"
+        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "FnFix")
+        image?.isTemplate = true
+        item.button?.image = image
+        item.button?.title = ""
 
         let menu = NSMenu()
         func info(_ text: String) {
