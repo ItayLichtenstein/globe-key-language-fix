@@ -21,6 +21,11 @@ public enum KeyClass: String, Codable, Sendable, CaseIterable {
         self == .letter || self == .punctuation
     }
 
+    /// Keys that type text: layout keys plus digits and space.
+    public var isTyping: Bool {
+        isLayoutDependent || self == .digit || self == .space
+    }
+
     /// Classifies a macOS virtual key code (ANSI layout, see `Events.h`).
     /// A key pressed with Command or Control is a shortcut, not text.
     public static func classify(keyCode: UInt16, commandOrControl: Bool) -> KeyClass {
