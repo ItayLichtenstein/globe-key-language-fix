@@ -35,7 +35,12 @@ jobs:
           security import "$RUNNER_TEMP/signing.p12" -k "$KC" -P "$P12_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple: -s -k "$KC_PASSWORD" "$KC" >/dev/null
           rm "$RUNNER_TEMP/signing.p12"
-          echo "SIGN_IDENTITY=FnFix Self-Signed" >> "$GITHUB_ENV"
+          # codesign finds identities only in keychains on the search list.
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          security find-identity -p codesigning "$KC"
+          # The certificate's SHA-1, so the right identity is used even though
+          # a self-signed certificate is not "trusted" by the runner.
+          echo "SIGN_IDENTITY=13FB51469A00077A8B8DE7A7C032D6D2F3B9D6B1" >> "$GITHUB_ENV"
           echo "SIGN_KEYCHAIN=$KC" >> "$GITHUB_ENV"
       - name: Build disk image
         # The Open FnFix shortcut is a Finder alias, which needs its target
