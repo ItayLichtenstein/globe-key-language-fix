@@ -23,7 +23,7 @@ CGEventTap (listen-only) ──► KeyboardTap ──► AppDelegate ──► E
 - `RecordLog`: appends to a file in the sandbox container.
 - `StatusMenu`: menu bar UI.
 
-## FnSwitcher
+## FnFix
 
 ```
 CGEventTap (active) ──► Switcher ──► FnSwitchPolicy ──► command ──► TISSelectInputSource

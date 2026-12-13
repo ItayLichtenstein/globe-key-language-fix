@@ -1,4 +1,4 @@
-/// Decides what FnSwitcher does with each keyboard event. Pure logic with no
+/// Decides what FnFix does with each keyboard event. Pure logic with no
 /// system calls, so every rule is unit-tested.
 ///
 /// Rules:

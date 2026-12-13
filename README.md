@@ -9,7 +9,7 @@ This project measures the problem, then fixes it.
 | Stage | State |
 | --- | --- |
 | **GlobeMeter**: measure how often and why the switch fails | ✅ working |
-| **FnSwitcher**: switch on press, handle fn + letter | 🧪 prototype, in daily testing |
+| **FnFix**: switch on press, handle fn + letter | 🧪 prototype, in daily testing |
 
 ## Findings so far
 
@@ -17,7 +17,7 @@ In a typing test of 142 fn presses, 77% did not switch the language. Every miss 
 
 Existing tools ([GlobeSwitch](https://github.com/sic1987/GlobeSwitch), [Globe](https://github.com/coolswood/globe), Karabiner-Elements `to_if_alone`) also switch on release and cancel on overlap, so they miss the same cases.
 
-## FnSwitcher
+## FnFix
 
 A menu bar app that switches the keyboard layout the moment fn goes **down**.
 
@@ -26,7 +26,7 @@ A menu bar app that switches the keyboard layout the moment fn goes **down**.
 - Keys typed while the switch is in flight (1–30 ms) are held back and replayed once the new layout is active, so they come out in the new language.
 - **fn + letter** switches and types the letter instead of running the fn shortcut (e.g. fn+N). This can be turned off in the menu.
 - **fn + arrow, Delete, F-keys, or fn + Control/Option/Command/Shift** keep their meaning: the switch is reverted and the keys pass through unchanged.
-- If macOS is still set to switch on fn as well, FnSwitcher detects the double switch and shows the setup window.
+- If macOS is still set to switch on fn as well, FnFix detects the double switch and shows the setup window.
 
 ### Limitations
 
@@ -38,9 +38,9 @@ A menu bar app that switches the keyboard layout the moment fn goes **down**.
 
 ### Install
 
-1. Download `FnSwitcher-<version>.dmg` from [Releases](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest) and open it.
-2. Drag **FnSwitcher** onto **Applications**.
-3. Open FnSwitcher from Applications. The app is not notarized by Apple, so the first time macOS blocks it: open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+1. Download `FnFix-<version>.dmg` from [Releases](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest) and open it.
+2. Drag **FnFix** onto **Applications**.
+3. Open FnFix from Applications. The app is not notarized by Apple, so the first time macOS blocks it: open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
 
 A setup window lists each step with a button to the right System Settings page:
 
@@ -55,7 +55,7 @@ macOS does not let apps grant themselves these permissions.
 
 ```bash
 scripts/make-dmg.sh        # app + disk image in build/
-scripts/build-app.sh FnSwitcher && open build/FnSwitcher.app   # app only
+scripts/build-app.sh FnFix && open build/FnFix.app   # app only
 ```
 
 ## GlobeMeter
@@ -99,7 +99,7 @@ scripts/test.sh
 ```
 Sources/GlobeMeterCore   pure logic: key categories, episode state machine, record format, switch policy
 Sources/GlobeMeter       measurement app: listen-only event tap, input source, log file, menu
-Sources/FnSwitcher       switcher app: active event tap, input source switching, setup window
+Sources/FnFix       switcher app: active event tap, input source switching, setup window
 Tests/                   unit tests (Swift Testing)
 analysis/                analysis script (Python, standard library only)
 scripts/                 build and test scripts

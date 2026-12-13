@@ -67,7 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setupItem.target = self
         menu.addItem(setupItem)
         menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: "Quit FnSwitcher", action: #selector(NSApplication.terminate(_:)),
+        menu.addItem(NSMenuItem(title: "Quit FnFix", action: #selector(NSApplication.terminate(_:)),
                                 keyEquivalent: "q"))
         item.menu = menu
     }

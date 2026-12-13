@@ -25,7 +25,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         steps = [
             Step(
                 title: "1. Input Monitoring",
-                detail: "Lets FnSwitcher see when fn goes down.",
+                detail: "Lets FnFix see when fn goes down.",
                 isDone: { CGPreflightListenEventAccess() },
                 buttonTitle: "Open Settings",
                 action: {
@@ -35,7 +35,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
             ),
             Step(
                 title: "2. Accessibility",
-                detail: "Lets FnSwitcher hold back and replay keys typed during a switch.",
+                detail: "Lets FnFix hold back and replay keys typed during a switch.",
                 isDone: { CGPreflightPostEventAccess() },
                 buttonTitle: "Open Settings",
                 action: {
@@ -55,7 +55,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
             ),
             Step(
                 title: "4. Open at login (optional)",
-                detail: "Starts FnSwitcher automatically.",
+                detail: "Starts FnFix automatically.",
                 isDone: { SMAppService.mainApp.status == .enabled },
                 buttonTitle: "Turn On / Off",
                 action: { SetupWindow.toggleOpenAtLogin() }
@@ -96,7 +96,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         stack.edgeInsets = NSEdgeInsets(top: 20, left: 20, bottom: 20, right: 20)
 
         let intro = NSTextField(wrappingLabelWithString:
-            "FnSwitcher switches the language the moment fn goes down. It needs the steps below once.")
+            "FnFix switches the language the moment fn goes down. It needs the steps below once.")
         intro.preferredMaxLayoutWidth = 460
         stack.addArrangedSubview(intro)
 
@@ -127,7 +127,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
             row.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -40).isActive = true
         }
 
-        let reveal = NSButton(title: "FnSwitcher not in the list? Show it in Finder, then drag it in",
+        let reveal = NSButton(title: "FnFix not in the list? Show it in Finder, then drag it in",
                               target: self, action: #selector(revealApp))
         reveal.isBordered = false
         reveal.contentTintColor = .linkColor
@@ -135,7 +135,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
 
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 500, height: 380),
                               styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        window.title = "FnSwitcher Setup"
+        window.title = "FnFix Setup"
         window.contentView = stack
         window.isReleasedWhenClosed = false
         window.delegate = self

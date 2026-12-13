@@ -7,7 +7,7 @@ let package = Package(
     targets: [
         .target(name: "GlobeMeterCore"),
         .executableTarget(name: "GlobeMeter", dependencies: ["GlobeMeterCore"]),
-        .executableTarget(name: "FnSwitcher", dependencies: ["GlobeMeterCore"]),
+        .executableTarget(name: "FnFix", dependencies: ["GlobeMeterCore"]),
         .testTarget(name: "GlobeMeterCoreTests", dependencies: ["GlobeMeterCore"]),
     ]
 )

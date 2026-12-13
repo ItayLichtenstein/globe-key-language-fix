@@ -26,28 +26,45 @@ func drawText(_ text: String, size: CGFloat, weight: NSFont.Weight, color: NSCol
     ])
 }
 
-// App icon: a rounded square with a globe and a downward arrow (press).
-let iconset = out.appendingPathComponent("FnSwitcher.iconset")
+// App icon: a globe key cap with a green check badge ("fn, fixed").
+let iconset = out.appendingPathComponent("FnFix.iconset")
 try FileManager.default.createDirectory(at: iconset, withIntermediateDirectories: true)
 for base in [16, 32, 128, 256, 512] {
     for scale in [1, 2] {
         let px = base * scale
         let data = png(width: px, height: px) { size in
             let s = size.width
+            // Key cap.
             let rect = CGRect(x: s * 0.1, y: s * 0.1, width: s * 0.8, height: s * 0.8)
-            let path = NSBezierPath(roundedRect: rect, xRadius: s * 0.18, yRadius: s * 0.18)
-            NSGradient(starting: NSColor(red: 0.20, green: 0.50, blue: 0.98, alpha: 1),
-                       ending: NSColor(red: 0.10, green: 0.30, blue: 0.80, alpha: 1))!.draw(in: path, angle: -90)
-            let config = NSImage.SymbolConfiguration(pointSize: s * 0.42, weight: .medium)
+            let cap = NSBezierPath(roundedRect: rect, xRadius: s * 0.18, yRadius: s * 0.18)
+            NSGradient(starting: NSColor(red: 0.22, green: 0.52, blue: 1.0, alpha: 1),
+                       ending: NSColor(red: 0.12, green: 0.30, blue: 0.82, alpha: 1))!.draw(in: cap, angle: -90)
+            // Globe.
+            let config = NSImage.SymbolConfiguration(pointSize: s * 0.40, weight: .medium)
                 .applying(.init(paletteColors: [.white]))
             if let globe = NSImage(systemSymbolName: "globe", accessibilityDescription: nil)?
                 .withSymbolConfiguration(config) {
                 let g = globe.size
-                globe.draw(in: CGRect(x: (s - g.width) / 2, y: (s - g.height) / 2 + s * 0.04,
+                globe.draw(in: CGRect(x: (s - g.width) / 2 - s * 0.03, y: (s - g.height) / 2 + s * 0.03,
                                       width: g.width, height: g.height))
             }
-            drawText("fn", size: s * 0.11, weight: .bold, color: .white.withAlphaComponent(0.9),
-                     in: CGRect(x: 0, y: s * 0.13, width: s, height: s * 0.15))
+            // Check badge, bottom right.
+            let d = s * 0.34
+            let badgeRect = CGRect(x: s * 0.90 - d * 0.85, y: s * 0.10 - d * 0.15, width: d, height: d)
+            let badge = NSBezierPath(ovalIn: badgeRect)
+            NSColor(red: 0.20, green: 0.78, blue: 0.35, alpha: 1).setFill()
+            badge.fill()
+            NSColor.white.setStroke()
+            badge.lineWidth = s * 0.025
+            badge.stroke()
+            let check = NSBezierPath()
+            check.move(to: CGPoint(x: badgeRect.minX + d * 0.27, y: badgeRect.minY + d * 0.52))
+            check.line(to: CGPoint(x: badgeRect.minX + d * 0.44, y: badgeRect.minY + d * 0.33))
+            check.line(to: CGPoint(x: badgeRect.minX + d * 0.74, y: badgeRect.minY + d * 0.68))
+            check.lineWidth = d * 0.12
+            check.lineCapStyle = .round
+            check.lineJoinStyle = .round
+            check.stroke()
         }
         let name = scale == 1 ? "icon_\(base)x\(base).png" : "icon_\(base)x\(base)@2x.png"
         try data.write(to: iconset.appendingPathComponent(name))
@@ -59,7 +76,7 @@ let bg = png(width: 1200, height: 800) { size in
     NSColor(white: 0.97, alpha: 1).setFill()
     CGRect(origin: .zero, size: size).fill()
     let ink = NSColor(white: 0.25, alpha: 1)
-    drawText("Drag FnSwitcher to Applications", size: 44, weight: .semibold, color: ink,
+    drawText("Drag FnFix to Applications", size: 44, weight: .semibold, color: ink,
              in: CGRect(x: 0, y: 650, width: 1200, height: 70))
     // Arrow between the two icons (icons sit at x 300 and 900, y 440 from the top).
     let arrow = NSBezierPath()

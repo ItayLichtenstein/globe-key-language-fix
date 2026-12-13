@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
-# Builds FnSwitcher.app and packs it into a disk image with a
-# drag-to-Applications window: build/FnSwitcher-<version>.dmg
+# Builds FnFix.app and packs it into a disk image with a
+# drag-to-Applications window: build/FnFix-<version>.dmg
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 swift scripts/render-art.swift build/art
-iconutil -c icns build/art/FnSwitcher.iconset -o build/art/FnSwitcher.icns
-scripts/build-app.sh FnSwitcher
+iconutil -c icns build/art/FnFix.iconset -o build/art/FnFix.icns
+scripts/build-app.sh FnFix
 
-VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Resources/FnSwitcher/Info.plist)
-VOLUME="FnSwitcher"
+VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Resources/FnFix/Info.plist)
+VOLUME="FnFix"
 STAGE=build/dmg-stage
-RW=build/FnSwitcher-rw.dmg
-DMG="build/FnSwitcher-$VERSION.dmg"
+RW=build/FnFix-rw.dmg
+DMG="build/FnFix-$VERSION.dmg"
 
 rm -rf "$STAGE" "$RW" "$DMG"
 mkdir -p "$STAGE/.background"
-cp -R build/FnSwitcher.app "$STAGE/"
+cp -R build/FnFix.app "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 cp build/art/background.png "$STAGE/.background/background.png"
 
@@ -37,7 +37,7 @@ tell application "Finder"
         set arrangement of opts to not arranged
         set icon size of opts to 112
         set background picture of opts to file ".background:background.png"
-        set position of item "FnSwitcher.app" of container window to {150, 180}
+        set position of item "FnFix.app" of container window to {150, 180}
         set position of item "Applications" of container window to {450, 180}
         update without registering applications
         delay 1
