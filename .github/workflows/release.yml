@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - name: Unit tests
@@ -33,5 +33,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" build/FnFix-*.dmg build/SHA256SUMS.txt \
-            --title "FnFix ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" build/FnFix-*.dmg build/SHA256SUMS.txt --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" build/FnFix-*.dmg build/SHA256SUMS.txt \
+              --title "FnFix ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md
+          fi
