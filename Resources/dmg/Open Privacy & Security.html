@@ -4,19 +4,40 @@
 <meta charset="utf-8">
 <title>Open FnFix</title>
 <style>
-  body { font: 17px -apple-system, sans-serif; max-width: 520px; margin: 60px auto; line-height: 1.5; color: #222; }
-  a.button { display: inline-block; background: #2f6ff0; color: #fff; padding: 12px 22px; border-radius: 10px; text-decoration: none; font-weight: 600; }
-  ol { padding-left: 1.2em; }
+  body { font: 18px -apple-system, sans-serif; max-width: 560px; margin: 50px auto; line-height: 1.55; color: #222; }
+  .button { display: inline-block; background: #2f6ff0; color: #fff; padding: 12px 22px; border-radius: 10px; text-decoration: none; font-weight: 600; }
+  ol { padding-inline-start: 1.3em; }
+  li { margin: 10px 0; }
+  .lang { display: none; }
+  .note { color: #666; font-size: 15px; }
 </style>
-<script>location.href = "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension";</script>
 </head>
 <body>
-<h2>Let FnFix open</h2>
-<p><a class="button" href="x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension">Open Privacy &amp; Security</a></p>
-<ol>
-  <li>If your browser asks to open System Settings, allow it.</li>
-  <li>Scroll to the bottom of <b>Privacy &amp; Security</b>.</li>
-  <li>Next to “FnFix was blocked”, click <b>Open Anyway</b>.</li>
-</ol>
+<div class="lang" id="en">
+  <h2>macOS blocked FnFix. Here is how to allow it:</h2>
+  <ol>
+    <li>Click: <a class="button" href="x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension">Open Privacy &amp; Security</a><br>
+      <span class="note">If the browser asks to open System Settings, click Allow.</span></li>
+    <li>In the window that opens, <b>scroll all the way down</b> to the <b>Security</b> section.</li>
+    <li>You will see <i>“FnFix” was blocked…</i>. Click <b>Open Anyway</b> next to it.</li>
+    <li>Confirm, and enter your Mac password if asked. FnFix opens.</li>
+  </ol>
+  <p class="note">This happens once, because FnFix is not sold through Apple. Keep this page open while you do it.</p>
+</div>
+<div class="lang" id="he" dir="rtl">
+  <h2>macOS חסם את FnFix. כך מאשרים אותו:</h2>
+  <ol>
+    <li>ללחוץ: <a class="button" href="x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension">פתיחת פרטיות ואבטחה</a><br>
+      <span class="note">אם הדפדפן שואל אם לפתוח את הגדרות המערכת, ללחוץ אישור.</span></li>
+    <li>בחלון שנפתח, <b>לגלול עד הסוף למטה</b>, לחלק <b>אבטחה</b>.</li>
+    <li>תופיע השורה <i>"FnFix" נחסם…</i>. ללחוץ לידה <b>פתח בכל זאת</b>.</li>
+    <li>לאשר, ולהקליד את סיסמת המחשב אם מתבקש. FnFix ייפתח.</li>
+  </ol>
+  <p class="note">זה קורה פעם אחת בלבד. כדאי להשאיר את הדף הזה פתוח בזמן שעושים את זה.</p>
+</div>
+<script>
+  const he = (navigator.languages || [navigator.language]).some(l => l.startsWith("he"));
+  document.getElementById(he ? "he" : "en").style.display = "block";
+</script>
 </body>
 </html>
