@@ -97,7 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             info("Setup not finished")
         } else {
             let s = switcher.stats
-            info("Switches \(s.switches) · reverted \(s.reverts) · replayed keys \(s.replayed)")
+            info("Switches rescued \(s.switches) · replayed keys \(s.replayed)")
         }
         menu.addItem(.separator())
 
@@ -111,13 +111,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         login.target = self
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(login)
-
-        if switcher.systemAlsoSwitches {
-            let tip = NSMenuItem(title: "Smoother: set 🌐 key to “Do Nothing”…",
-                                 action: #selector(openKeyboardSettings), keyEquivalent: "")
-            tip.target = self
-            menu.addItem(tip)
-        }
 
         let setupItem = NSMenuItem(title: "Setup…", action: #selector(showSetup), keyEquivalent: "")
         setupItem.target = self
@@ -151,9 +144,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         refresh()
     }
 
-    @objc private func openKeyboardSettings() {
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension")!)
-    }
 
     @objc private func showSetup() {
         setup.show()

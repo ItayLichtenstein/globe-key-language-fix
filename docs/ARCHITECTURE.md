@@ -32,7 +32,7 @@ CGEventTap (active) ──► Switcher ──► FnSwitchPolicy ──► comman
                            ◄──── replay held keys ◄──── poll every 1 ms until the layout is active
 ```
 
-- `FnSwitchPolicy` (Core) decides, per event: pass, pass without the fn flag, hold, or drop; and whether to switch or revert. No system calls, fully unit-tested.
+- `FnSwitchPolicy` (Core) decides, per event: pass, pass without the fn flag, hold, or drop; and whether FnFix should switch (only when macOS is going to cancel its own switch). No system calls, fully unit-tested.
 - `InputSourceOrder` (Core) picks the target layout: most recently used order, one tap returns to the previous layout, taps within 400 ms keep walking.
 - `Switcher` runs the policy: it owns the tap, selects input sources, holds and replays keys (posted with a marker so the tap ignores them), and watches the system's input-source notification to detect macOS switching a second time.
 - `SetupWindow` checks each permission and setting once a second and links to the exact System Settings page.
@@ -41,8 +41,8 @@ Why hold and replay instead of passing keys through: a key's character is resolv
 
 ## Decisions
 
-- **Measure before building the switcher.** The fix depends on whether misses come from key overlap during fn, from system latency, or both. The first tests showed overlap is the whole problem, so the switcher acts on press.
-- **Revert instead of waiting.** Switching on press and undoing it for fn shortcuts keeps typing instant; waiting to see the next key would add delay to every switch.
+- **Measure before building the switcher.** The fix depends on whether misses come from key overlap during fn, from system latency, or both. The first tests showed overlap is the whole problem, so the switcher acts exactly on overlaps.
+- **Work with macOS, not against it.** An earlier version switched on every fn press and undid macOS's own switch on release. The layout ended right, but macOS's language bubble and menu bar letter showed its own choice, the opposite one. macOS's switching cannot be turned off by an app, and hiding fn from it (at the session tap) or faking an overlap key did not stop it reliably. So FnFix now leaves clean taps to macOS and switches only when macOS will cancel.
 - **Poll the input source instead of only observing the change notification.** Polling at 5 ms during the 3 s window gives a direct latency measurement and works inside the sandbox; outside an fn press nothing is polled.
 - **Categories, not key codes.** Enough to tell a fast-typing overlap (letter) from an fn shortcut (arrow, function key).
 - **Swift Package Manager and a shell script instead of an Xcode project.** Builds with the Command Line Tools alone and keeps the repository readable.

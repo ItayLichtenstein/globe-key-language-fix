@@ -324,13 +324,13 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         case (.done, .english):
             return Text(progress: "Done",
                         title: "FnFix is ready",
-                        body: "Try it now: type, press fn, and keep typing. The language switches the moment fn goes down.\nFnFix runs in the menu bar at the top (globe with a check mark) and starts with your Mac.\nYou can now close the install window and delete FnFix.dmg from Downloads.",
+                        body: "Try it now: press fn to switch, even while typing fast. Press fn and a letter together to switch and type that letter in the new language.\nFnFix runs in the menu bar at the top (globe with a check mark) and starts with your Mac.\nYou can now close the install window and delete FnFix.dmg from Downloads.",
                         button: "Close",
                         help: "")
         case (.done, .hebrew):
             return Text(progress: "סיום",
                         title: "FnFix מוכן",
-                        body: "נסה עכשיו: הקלד, לחץ על fn והמשך להקליד. השפה מתחלפת ברגע שלוחצים על fn.\nFnFix נמצא בשורת התפריטים למעלה (גלובוס עם וי) ונפתח עם המחשב.\nעכשיו אפשר לסגור את חלון ההתקנה ולמחוק את FnFix.dmg מתיקיית ההורדות.",
+                        body: "נסה עכשיו: לחץ על fn כדי להחליף שפה, גם תוך כדי הקלדה מהירה. לחיצה על fn יחד עם אות מחליפה שפה ומקלידה את האות בשפה החדשה.\nFnFix נמצא בשורת התפריטים למעלה (גלובוס עם וי) ונפתח עם המחשב.\nעכשיו אפשר לסגור את חלון ההתקנה ולמחוק את FnFix.dmg מתיקיית ההורדות.",
                         button: "סגירה",
                         help: "")
         }

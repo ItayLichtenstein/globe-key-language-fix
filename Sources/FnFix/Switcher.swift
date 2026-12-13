@@ -11,7 +11,6 @@ import GlobeMeterCore
 final class Switcher {
     struct Stats {
         var switches = 0
-        var reverts = 0
         var replayed = 0
         var timeouts = 0
         var lastSwitchMs = 0.0
@@ -29,7 +28,9 @@ final class Switcher {
     private var port: CFMachPort?
     private var policy = FnSwitchPolicy()
     private var order = InputSourceOrder()
-    private var sourceBeforeSwitch: TISInputSource?
+    /// FnFix switched during the current or last fn press (macOS should have
+    /// cancelled its own switch; if it did not, FnFix puts its choice back).
+    private var switchedThisPress = false
     private var targetID: String?
     private var lastSelectedID: String?
     private var waitingSince = 0.0
@@ -38,8 +39,6 @@ final class Switcher {
     private var poll: Timer?
 
     private(set) var stats = Stats()
-    /// Set once macOS was seen switching on fn as well; FnFix undoes that switch.
-    private(set) var systemAlsoSwitches = false
     var onChange: (() -> Void)?
 
     var isRunning: Bool { port != nil }
@@ -92,9 +91,10 @@ final class Switcher {
 
         case .flagsChanged where keyCode == Self.fnKeyCode:
             if flags.contains(.maskSecondaryFn) {
-                run(policy.fnPressed())
+                switchedThisPress = false
+                policy.fnPressed(keyAlreadyDown: Self.isNonModifierKeyDown())
             } else {
-                policy.fnReleased()
+                run(policy.fnReleased())
                 fnUpAt = SystemClock.nowMs()
                 // Backup for the notification: look again while macOS may still
                 // apply its own switch.
@@ -109,7 +109,7 @@ final class Switcher {
         case .flagsChanged:
             let modifiers: CGEventFlags = [.maskControl, .maskAlternate, .maskCommand, .maskShift]
             if flags.contains(.maskSecondaryFn), !flags.isDisjoint(with: modifiers) {
-                run(policy.modifierPressedWithFn())
+                policy.modifierPressedWithFn()
             }
             return .pass
 
@@ -139,19 +139,19 @@ final class Switcher {
 
     // MARK: - Switching
 
+    /// Whether a key other than a modifier is held right now (read from the
+    /// keyboard state; nothing is recorded).
+    private static func isNonModifierKeyDown() -> Bool {
+        (0..<128).contains { code in
+            !(54...63).contains(code)
+                && CGEventSource.keyState(.hidSystemState, key: CGKeyCode(code))
+        }
+    }
+
     private func run(_ command: FnSwitchPolicy.Command?) {
         switch command {
         case .switchToNext:
             if !switchToNext() {
-                sourceBeforeSwitch = nil
-                finishSwitch()
-            }
-        case .revert:
-            if let original = sourceBeforeSwitch {
-                order.revertLastTap()
-                select(original)
-                stats.reverts += 1
-            } else {
                 finishSwitch()
             }
         case nil:
@@ -168,8 +168,8 @@ final class Switcher {
                                       now: SystemClock.nowMs()),
             let next = sources.first(where: { Self.id(of: $0) == nextID })
         else { return false }
-        sourceBeforeSwitch = sources.first { Self.id(of: $0) == baseID } ?? current
         select(next)
+        switchedThisPress = true
         stats.switches += 1
         return true
     }
@@ -220,18 +220,16 @@ final class Switcher {
         held.removeAll()
     }
 
-    /// macOS may still switch on fn release ("Press 🌐 key to" is not
-    /// "Do Nothing"). That second switch undoes ours, so put ours back.
+    /// FnFix switched because macOS was going to cancel its own switch. If macOS
+    /// switched anyway, that second switch undoes ours, so put ours back.
+    /// Switches macOS makes on its own (fn tapped alone) are left alone.
     private func sourceChanged() {
         guard targetID == nil, let current = Self.currentID() else { return }
         let now = SystemClock.nowMs()
-        if let expected = lastSelectedID, current != expected, now - fnUpAt < Self.systemSwitchWindowMs,
+        if switchedThisPress, let expected = lastSelectedID, current != expected,
+           now - fnUpAt < Self.systemSwitchWindowMs,
            let source = Self.keyboardSources().first(where: { Self.id(of: $0) == expected }) {
             select(source)
-            if !systemAlsoSwitches {
-                systemAlsoSwitches = true
-                onChange?()
-            }
             return
         }
         order.noteActive(current, now: now)

@@ -1,86 +1,80 @@
 import Testing
 @testable import GlobeMeterCore
 
-@Test func fnDownSwitchesImmediately() {
+@Test func fnAloneLeavesSwitchingToMacOS() {
     var policy = FnSwitchPolicy()
-    let command = policy.fnPressed()
-    #expect(command == .switchToNext)
-    #expect(policy.isSwitching)
-    let again = policy.fnPressed()
-    #expect(again == nil)
+    policy.fnPressed(keyAlreadyDown: false)
+    #expect(!policy.isSwitching)
+    #expect(policy.fnReleased() == nil)
 }
 
-@Test func letterDuringSwitchIsHeldWithoutFnThenPasses() {
+@Test func letterWithFnSwitchesAndIsHeldWithoutFn() {
     var policy = FnSwitchPolicy()
-    _ = policy.fnPressed()
+    policy.fnPressed(keyAlreadyDown: false)
     let held = policy.key(.letter, isDown: true, isRepeat: false, fnFlag: true)
-    #expect(held == .init(disposition: .hold(stripFn: true), command: nil))
+    #expect(held == .init(disposition: .hold(stripFn: true), command: .switchToNext))
 
     policy.switchConfirmed()
     let next = policy.key(.letter, isDown: true, isRepeat: false, fnFlag: true)
     #expect(next == .init(disposition: .passWithoutFn, command: nil))
+    #expect(policy.fnReleased() == nil)
 }
 
 @Test func repeatsDuringSwitchAreDropped() {
     var policy = FnSwitchPolicy()
-    _ = policy.fnPressed()
-    let decision = policy.key(.letter, isDown: true, isRepeat: true, fnFlag: false)
+    policy.fnPressed(keyAlreadyDown: false)
+    _ = policy.key(.letter, isDown: true, isRepeat: false, fnFlag: true)
+    let decision = policy.key(.letter, isDown: true, isRepeat: true, fnFlag: true)
     #expect(decision.disposition == .drop)
 }
 
-@Test func arrowAsFirstKeyRevertsAndKeepsFn() {
+@Test func arrowWithFnIsAShortcut() {
     var policy = FnSwitchPolicy()
-    _ = policy.fnPressed()
-    policy.switchConfirmed()
+    policy.fnPressed(keyAlreadyDown: false)
     let decision = policy.key(.arrow, isDown: true, isRepeat: false, fnFlag: true)
-    #expect(decision == .init(disposition: .hold(stripFn: false), command: .revert))
-    #expect(policy.isSwitching)
+    #expect(decision == .init(disposition: .pass, command: nil))
+    #expect(policy.fnReleased() == nil)
 }
 
-@Test func modifierWithFnReverts() {
+@Test func modifierWithFnIsAShortcut() {
     var policy = FnSwitchPolicy()
-    _ = policy.fnPressed()
-    policy.switchConfirmed()
-    let command = policy.modifierPressedWithFn()
-    #expect(command == .revert)
-    let second = policy.modifierPressedWithFn()
-    #expect(second == nil)
+    policy.fnPressed(keyAlreadyDown: true)
+    policy.modifierPressedWithFn()
+    let letter = policy.key(.letter, isDown: true, isRepeat: false, fnFlag: true)
+    #expect(letter.command == nil)
+    #expect(policy.fnReleased() == nil)
 }
 
 @Test func onlyTheFirstKeyDecides() {
     var policy = FnSwitchPolicy()
-    _ = policy.fnPressed()
-    policy.switchConfirmed()
-    _ = policy.key(.letter, isDown: true, isRepeat: false, fnFlag: true)
-    let arrow = policy.key(.arrow, isDown: true, isRepeat: false, fnFlag: true)
-    #expect(arrow == .init(disposition: .pass, command: nil))
+    policy.fnPressed(keyAlreadyDown: false)
+    _ = policy.key(.arrow, isDown: true, isRepeat: false, fnFlag: true)
+    let letter = policy.key(.letter, isDown: true, isRepeat: false, fnFlag: true)
+    #expect(letter == .init(disposition: .passWithoutFn, command: nil))
 }
 
 @Test func keyAfterFnReleaseChangesNothing() {
     var policy = FnSwitchPolicy()
-    _ = policy.fnPressed()
-    policy.switchConfirmed()
-    policy.fnReleased()
-    let decision = policy.key(.arrow, isDown: true, isRepeat: false, fnFlag: false)
+    policy.fnPressed(keyAlreadyDown: false)
+    _ = policy.fnReleased()
+    let decision = policy.key(.letter, isDown: true, isRepeat: false, fnFlag: false)
     #expect(decision == .init(disposition: .pass, command: nil))
 }
 
 @Test func letterToggleOffKeepsFnShortcut() {
     var policy = FnSwitchPolicy()
     policy.typesLettersInNewLanguage = false
-    _ = policy.fnPressed()
-    policy.switchConfirmed()
+    policy.fnPressed(keyAlreadyDown: false)
     let decision = policy.key(.letter, isDown: true, isRepeat: false, fnFlag: true)
-    #expect(decision == .init(disposition: .hold(stripFn: false), command: .revert))
+    #expect(decision == .init(disposition: .pass, command: nil))
 }
 
-@Test func keyHeldBeforeFnDoesNotDecide() {
+@Test func keyHeldFromBeforeFnSwitchesOnRelease() {
     var policy = FnSwitchPolicy()
-    _ = policy.fnPressed()
-    policy.switchConfirmed()
-    // The key-up of a letter pressed before fn is not a combo.
+    policy.fnPressed(keyAlreadyDown: true)
+    // The key-up of the letter pressed before fn is not a combo.
     let up = policy.key(.letter, isDown: false, isRepeat: false, fnFlag: true)
     #expect(up.command == nil)
-    let arrow = policy.key(.arrow, isDown: true, isRepeat: false, fnFlag: true)
-    #expect(arrow.command == .revert)
+    #expect(policy.fnReleased() == .switchToNext)
+    #expect(policy.isSwitching)
 }

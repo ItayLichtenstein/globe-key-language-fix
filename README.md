@@ -16,7 +16,7 @@ This project measures the problem, then fixes it.
 | Stage | State |
 | --- | --- |
 | **GlobeMeter**: measure how often and why the switch fails | ✅ working |
-| **FnFix**: switch on press, handle fn + letter | ✅ released, in daily testing |
+| **FnFix**: rescue the switches macOS cancels, handle fn + letter | ✅ released, in daily testing |
 
 ## Findings so far
 
@@ -26,17 +26,20 @@ Existing tools ([GlobeSwitch](https://github.com/sic1987/GlobeSwitch), [Globe](h
 
 ## FnFix
 
-A menu bar app that switches the keyboard layout the moment fn goes **down**.
+A menu bar app that makes the 🌐/fn key switch every time, working together with macOS's own switching.
 
-- **One tap** goes back to the previously used layout; **quick repeated taps** walk through the rest, like Command-Tab. With two layouts this is a plain toggle.
+macOS switches the layout when fn is released, but cancels the switch if another key was down at any moment fn was held. When typing fast that happens often, and every missed switch we measured was such an overlap. FnFix steps in only then:
 
-- Keys typed while the switch is in flight (1–30 ms) are held back and replayed once the new layout is active, so they come out in the new language.
-- **fn + letter** switches and types the letter instead of running the fn shortcut (e.g. fn+N). This can be turned off in the menu.
-- **fn + arrow, Delete, F-keys, or fn + Control/Option/Command/Shift** keep their meaning: the switch is reverted and the keys pass through unchanged.
-- If macOS is still set to switch on fn as well, FnFix undoes that second switch, so no settings change is required.
+- **fn tapped alone:** FnFix does nothing. macOS switches as usual, with its own language bubble.
+- **fn + letter** (pressed together): macOS would cancel, so FnFix switches right away. The letter is held back for the few milliseconds the switch takes and comes out in the new language, instead of running an fn+letter shortcut (e.g. fn+N). This can be turned off in the menu.
+- **A key still held when fn goes down** (fast typing): macOS would cancel, so FnFix switches when fn is released.
+- **fn + arrow, Delete, F-keys, or fn + Control/Option/Command/Shift** are shortcuts: FnFix does nothing and they keep their meaning.
+- With 3 or more layouts, FnFix picks the previously used layout, like macOS does.
+- If FnFix is quit, the key simply behaves as stock macOS.
 
 ### Limitations
 
+- Works with macOS's 🌐 key setting **Press 🌐 key to: Change Input Source** (the usual setting when you have more than one language). FnFix rescues the switches that setting misses.
 - With the fn + letter option on, fn + letter system shortcuts (fn+N, fn+E, fn+F…) do not run.
 - Needs a keyboard whose fn key reaches macOS as fn (Apple keyboards do; many third-party keyboards handle fn in hardware).
 - Tested with Hebrew and English layouts. Input methods for Chinese, Japanese and Korean are untested.

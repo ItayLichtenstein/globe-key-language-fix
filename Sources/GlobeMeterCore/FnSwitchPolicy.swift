@@ -1,18 +1,22 @@
 /// Decides what FnFix does with each keyboard event. Pure logic with no
 /// system calls, so every rule is unit-tested.
 ///
-/// Rules:
-/// - fn going down switches to the next layout immediately.
-/// - While a switch (or revert) is in flight, keys are held back and replayed
-///   once the new layout is active, so they come out in the right language.
-/// - If the first thing pressed with fn is not a typing key (arrow, Delete,
-///   F-key, a modifier), the switch is reverted: that was an fn shortcut.
-/// - A typing key pressed with fn loses the fn flag, so it types instead of
-///   triggering an fn+letter system shortcut. This can be turned off.
+/// FnFix works together with macOS's own 🌐/fn switching instead of against it.
+/// macOS switches the language when fn is released, but cancels that switch
+/// if another key was down at any moment fn was held. Every missed switch we
+/// measured was such an overlap. So:
+/// - fn tapped alone: FnFix does nothing; macOS switches (with its own bubble).
+/// - A typing key pressed while fn is held: macOS will cancel, so FnFix
+///   switches right away. The key is held back and replayed once the new
+///   layout is active, so it comes out in the new language, without the fn
+///   flag (no fn+letter shortcut). This can be turned off.
+/// - Another key (arrow, Delete, F-key, a modifier) with fn: an fn shortcut.
+///   FnFix does nothing, and macOS cancels its switch as usual.
+/// - A key was still held down when fn went down (fast typing), and nothing
+///   else was pressed: macOS will cancel, so FnFix switches when fn is released.
 public struct FnSwitchPolicy: Sendable {
     public enum Command: Equatable, Sendable {
         case switchToNext
-        case revert
     }
 
     public enum Disposition: Equatable, Sendable {
@@ -35,33 +39,33 @@ public struct FnSwitchPolicy: Sendable {
     /// When false, fn+letter keeps its macOS shortcut meaning.
     public var typesLettersInNewLanguage = true
 
-    /// True between a switch/revert command and `switchConfirmed()`.
+    /// True between a switch command and `switchConfirmed()`.
     public private(set) var isSwitching = false
 
     private var fnDown = false
-    private var switchedThisPress = false
     private var comboDecided = false
+    private var keyDownAtPress = false
 
     public init() {}
 
-    public mutating func fnPressed() -> Command? {
-        guard !fnDown else { return nil }
+    /// fn went down. `keyAlreadyDown`: a non-modifier key was still held.
+    public mutating func fnPressed(keyAlreadyDown: Bool) {
+        guard !fnDown else { return }
         fnDown = true
         comboDecided = false
-        switchedThisPress = true
-        isSwitching = true
-        return .switchToNext
+        keyDownAtPress = keyAlreadyDown
     }
 
-    public mutating func fnReleased() {
+    public mutating func fnReleased() -> Command? {
+        guard fnDown else { return nil }
         fnDown = false
+        guard !comboDecided, keyDownAtPress else { return nil }
+        return startSwitch()
     }
 
     /// Control, Option, Command or Shift went down while fn is held.
-    public mutating func modifierPressedWithFn() -> Command? {
-        guard fnDown, !comboDecided else { return nil }
-        comboDecided = true
-        return revertIfSwitched()
+    public mutating func modifierPressedWithFn() {
+        if fnDown { comboDecided = true }
     }
 
     public mutating func key(_ kind: KeyClass, isDown: Bool, isRepeat: Bool, fnFlag: Bool) -> Decision {
@@ -69,7 +73,7 @@ public struct FnSwitchPolicy: Sendable {
         var command: Command?
         if isDown, !isRepeat, fnDown, !comboDecided {
             comboDecided = true
-            if !typesInNewLanguage { command = revertIfSwitched() }
+            if typesInNewLanguage { command = startSwitch() }
         }
         let stripFn = typesInNewLanguage && fnFlag
         let disposition: Disposition
@@ -86,10 +90,8 @@ public struct FnSwitchPolicy: Sendable {
         isSwitching = false
     }
 
-    private mutating func revertIfSwitched() -> Command? {
-        guard switchedThisPress else { return nil }
-        switchedThisPress = false
+    private mutating func startSwitch() -> Command {
         isSwitching = true
-        return .revert
+        return .switchToNext
     }
 }
