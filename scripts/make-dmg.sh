@@ -18,8 +18,6 @@ rm -rf "$STAGE" "$RW" "$DMG"
 mkdir -p "$STAGE/.background"
 cp -R build/FnFix.app "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
-# Step 2: opens the copy in Applications once step 1 is done.
-ln -s /Applications/FnFix.app "$STAGE/Open FnFix"
 # Step 3: opens System Settings → Privacy & Security, where "Open Anyway" is.
 # A Finder alias (not a symlink) so it can carry the System Settings icon.
 osascript -e "tell application \"Finder\" to make alias file to POSIX file \"/System/Library/PreferencePanes/Security.prefPane\" at POSIX file \"$PWD/$STAGE\" with properties {name:\"Privacy & Security\"}" >/dev/null
@@ -53,8 +51,7 @@ tell application "Finder"
         set background picture of opts to file ".background:background.tiff"
         set position of item "FnFix.app" of container window to {170, 125}
         set position of item "Applications" of container window to {470, 125}
-        set position of item "Open FnFix" of container window to {170, 385}
-        set position of item "Privacy & Security" of container window to {470, 385}
+        set position of item "Privacy & Security" of container window to {470, 388}
         update without registering applications
         delay 1
         close

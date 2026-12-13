@@ -78,7 +78,7 @@ for base in [16, 32, 128, 256, 512] {
 // make-dmg.sh joins them into one HiDPI TIFF. Item positions (in points,
 // from the top left) must match make-dmg.sh:
 //   FnFix (170, 125)        Applications (470, 125)
-//   Open FnFix (170, 385)   Privacy & Security (470, 385)
+//   Privacy & Security (470, 388)
 let W = 1280.0, H = 960.0
 
 /// A text line centered on `center` (points from the left; nil = window
@@ -119,14 +119,18 @@ func drawBackground(_ size: CGSize) {
     NSColor(white: 0.85, alpha: 1).setFill()
     CGRect(x: 120, y: H - 2 * 222, width: W - 240, height: 2).fill()
 
-    line("2   Then open FnFix", top: 236, size: 28, weight: .semibold, color: ink, center: 170)
-    line("Double-click below", top: 260, size: 22, weight: .regular, color: soft, center: 170)
-    line("לחצו פעמיים לפתיחת FnFix", top: 280, size: 22, weight: .regular, color: soft, center: 170)
+    line("2   Open FnFix", top: 236, size: 28, weight: .semibold, color: ink, center: 170)
+    line("Double-click Applications above,", top: 262, size: 22, weight: .regular, color: soft, center: 170)
+    line("then FnFix.", top: 282, size: 22, weight: .regular, color: soft, center: 170)
+    line("A warning appears: click Done.", top: 302, size: 22, weight: .semibold, color: soft, center: 170)
+    line("לחצו פעמיים על Applications ואז על FnFix.", top: 330, size: 22, weight: .regular, color: soft, center: 170)
+    line("תופיע אזהרה: לחצו ״סיום״.", top: 350, size: 22, weight: .semibold, color: soft, center: 170)
 
-    line("3   macOS blocks it: allow it", top: 236, size: 28, weight: .semibold, color: ink, center: 470)
-    line("Double-click below, scroll down,", top: 260, size: 22, weight: .regular, color: soft, center: 470)
-    line("click Open Anyway", top: 280, size: 22, weight: .regular, color: soft, center: 470)
-    line("לחצו פעמיים, גללו למטה, ״פתח בכל זאת״", top: 300, size: 22, weight: .regular, color: soft, center: 470)
+    line("3   Allow FnFix", top: 236, size: 28, weight: .semibold, color: ink, center: 470)
+    line("Double-click below, scroll down,", top: 262, size: 22, weight: .regular, color: soft, center: 470)
+    line("click Open Anyway.", top: 282, size: 22, weight: .semibold, color: soft, center: 470)
+    line("לחצו פעמיים למטה, גללו למטה,", top: 310, size: 22, weight: .regular, color: soft, center: 470)
+    line("ולחצו ״פתח בכל זאת״.", top: 330, size: 22, weight: .semibold, color: soft, center: 470)
 }
 try png(width: Int(W / 2), height: Int(H / 2), draw: drawBackground)
     .write(to: out.appendingPathComponent("background.png"))
