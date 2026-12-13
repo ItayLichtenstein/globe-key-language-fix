@@ -76,15 +76,20 @@ for base in [16, 32, 128, 256, 512] {
 // Disk image background, 640 x 480 points, with numbered steps in English
 // and Hebrew. Drawn in 2x coordinates and written at 1x and 2x;
 // make-dmg.sh joins them into one HiDPI TIFF. Item positions (in points,
-// from the top left) must match make-dmg.sh: FnFix (170, 135),
-// Applications (470, 135), Open Privacy & Security (320, 382).
+// from the top left) must match make-dmg.sh:
+//   FnFix (170, 125)        Applications (470, 125)
+//   Open FnFix (170, 385)   Privacy & Security (470, 385)
 let W = 1280.0, H = 960.0
 
-/// A text line whose top edge is `top` points from the top of the window.
-func line(_ text: String, top: Double, size: CGFloat, weight: NSFont.Weight, color: NSColor) {
+/// A text line centered on `center` (points from the left; nil = window
+/// center) whose top edge is `top` points from the top of the window.
+func line(_ text: String, top: Double, size: CGFloat, weight: NSFont.Weight, color: NSColor,
+          center: Double? = nil) {
     let hebrew = text.unicodeScalars.contains { (0x0590...0x05FF).contains($0.value) }
+    let width = center == nil ? W : 600
+    let x = center.map { 2 * $0 - width / 2 } ?? 0
     drawText(text, size: size, weight: weight, color: color,
-             in: CGRect(x: 0, y: H - 2 * top - Double(size) * 1.6, width: W, height: Double(size) * 1.6),
+             in: CGRect(x: x, y: H - 2 * top - Double(size) * 1.6, width: width, height: Double(size) * 1.6),
              rightToLeft: hebrew)
 }
 
@@ -95,11 +100,11 @@ func drawBackground(_ size: CGSize) {
     let ink = NSColor(white: 0.2, alpha: 1)
     let soft = NSColor(white: 0.45, alpha: 1)
 
-    line("1   Drag FnFix to Applications", top: 18, size: 34, weight: .semibold, color: ink)
-    line("גררו את FnFix אל Applications", top: 44, size: 26, weight: .regular, color: soft)
+    line("1   Drag FnFix to Applications", top: 16, size: 32, weight: .semibold, color: ink)
+    line("גררו את FnFix אל Applications", top: 40, size: 24, weight: .regular, color: soft)
 
     let arrow = NSBezierPath()
-    let y = H - 270
+    let y = H - 250
     arrow.move(to: CGPoint(x: 470, y: y))
     arrow.line(to: CGPoint(x: 800, y: y))
     arrow.move(to: CGPoint(x: 770, y: y + 30))
@@ -111,14 +116,17 @@ func drawBackground(_ size: CGSize) {
     ink.withAlphaComponent(0.5).setStroke()
     arrow.stroke()
 
-    line("2   Double-click Applications and open FnFix", top: 234, size: 30, weight: .semibold, color: ink)
-    line("לחצו פעמיים על Applications ופתחו את FnFix", top: 258, size: 24, weight: .regular, color: soft)
-
     NSColor(white: 0.85, alpha: 1).setFill()
-    CGRect(x: 120, y: H - 2 * 288, width: W - 240, height: 2).fill()
+    CGRect(x: 120, y: H - 2 * 222, width: W - 240, height: 2).fill()
 
-    line("3   macOS will block it. Double-click this and follow the steps", top: 296, size: 28, weight: .semibold, color: ink)
-    line("macOS יחסום אותו. לחצו פעמיים כאן ובצעו את ההוראות", top: 320, size: 24, weight: .regular, color: soft)
+    line("2   Then open FnFix", top: 236, size: 28, weight: .semibold, color: ink, center: 170)
+    line("Double-click below", top: 260, size: 22, weight: .regular, color: soft, center: 170)
+    line("לחצו פעמיים לפתיחת FnFix", top: 280, size: 22, weight: .regular, color: soft, center: 170)
+
+    line("3   macOS blocks it: allow it", top: 236, size: 28, weight: .semibold, color: ink, center: 470)
+    line("Double-click below, scroll down,", top: 260, size: 22, weight: .regular, color: soft, center: 470)
+    line("click Open Anyway", top: 280, size: 22, weight: .regular, color: soft, center: 470)
+    line("לחצו פעמיים, גללו למטה, ״פתח בכל זאת״", top: 300, size: 22, weight: .regular, color: soft, center: 470)
 }
 try png(width: Int(W / 2), height: Int(H / 2), draw: drawBackground)
     .write(to: out.appendingPathComponent("background.png"))

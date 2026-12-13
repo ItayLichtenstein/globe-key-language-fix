@@ -15,6 +15,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
     }
 
     private static let languageKey = "setupLanguage"
+    private static let width: CGFloat = 440
 
     private var window: NSWindow?
     private var timer: Timer?
@@ -86,10 +87,8 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         progress.textColor = .secondaryLabelColor
         progress.font = .systemFont(ofSize: 12, weight: .medium)
         titleLabel.font = .systemFont(ofSize: 20, weight: .semibold)
-        titleLabel.preferredMaxLayoutWidth = 380
         bodyLabel.font = .systemFont(ofSize: 14)
         bodyLabel.textColor = .secondaryLabelColor
-        bodyLabel.preferredMaxLayoutWidth = 380
 
         button.target = self
         button.action = #selector(primaryPressed)
@@ -111,13 +110,32 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         stack.alignment = .leading
         stack.spacing = 14
         stack.setCustomSpacing(22, after: bodyLabel)
-        stack.edgeInsets = NSEdgeInsets(top: 18, left: 22, bottom: 20, right: 22)
-        top.widthAnchor.constraint(equalTo: stack.widthAnchor, constant: -44).isActive = true
+        stack.translatesAutoresizingMaskIntoConstraints = false
 
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 430, height: 250),
+        // Pin everything to a fixed-width container so long (or right-to-left)
+        // text wraps inside the window instead of running past its edge.
+        let container = NSView()
+        container.addSubview(stack)
+        let inset: CGFloat = 22
+        NSLayoutConstraint.activate([
+            container.widthAnchor.constraint(equalToConstant: Self.width),
+            stack.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: inset),
+            stack.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -inset),
+            stack.topAnchor.constraint(equalTo: container.topAnchor, constant: 18),
+            stack.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -20),
+        ])
+        for view in [top, titleLabel, bodyLabel, helpLink] {
+            view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        }
+        for label in [titleLabel, bodyLabel] {
+            label.preferredMaxLayoutWidth = Self.width - 2 * inset
+            label.setContentCompressionResistancePriority(.required, for: .vertical)
+        }
+
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: Self.width, height: 250),
                               styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.title = "FnFix"
-        window.contentView = stack
+        window.contentView = container
         window.isReleasedWhenClosed = false
         window.delegate = self
         // Stay above System Settings and away from the center, where macOS
@@ -138,19 +156,58 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         titleLabel.stringValue = text.title
         bodyLabel.stringValue = text.body
         button.title = text.button
-        helpLink.title = text.help
         helpLink.isHidden = text.help.isEmpty
 
-        let alignment: NSTextAlignment = language == .hebrew ? .right : .left
+        let rtl = language == .hebrew
+        let alignment: NSTextAlignment = rtl ? .right : .left
         for label in [titleLabel, bodyLabel] {
             label.alignment = alignment
-            label.baseWritingDirection = language == .hebrew ? .rightToLeft : .leftToRight
+            label.baseWritingDirection = rtl ? .rightToLeft : .leftToRight
         }
-        window?.contentView?.userInterfaceLayoutDirection = language == .hebrew ? .rightToLeft : .leftToRight
+        let style = NSMutableParagraphStyle()
+        style.alignment = alignment
+        style.baseWritingDirection = rtl ? .rightToLeft : .leftToRight
+        helpLink.attributedTitle = NSAttributedString(string: text.help, attributes: [
+            .paragraphStyle: style,
+            .foregroundColor: NSColor.linkColor,
+            .font: NSFont.systemFont(ofSize: 12),
+        ])
+        func setDirection(_ view: NSView) {
+            view.userInterfaceLayoutDirection = rtl ? .rightToLeft : .leftToRight
+            view.subviews.forEach(setDirection)
+        }
+        if let content = window?.contentView { setDirection(content) }
         window?.layoutIfNeeded()
+        if let window, let content = window.contentView {
+            // Grow or shrink the window to fit the text of this step.
+            let height = content.fittingSize.height
+            var frame = window.frame
+            let newHeight = window.frameRect(forContentRect: NSRect(x: 0, y: 0, width: Self.width, height: height)).height
+            frame.origin.y += frame.height - newHeight
+            frame.size.height = newHeight
+            window.setFrame(frame, display: true)
+        }
     }
 
     // MARK: - Actions
+
+    #if DEBUG
+    /// Debug builds only: prints a PNG of the window as base64, for layout checks.
+    func snapshotBase64(hebrew: Bool) -> String? {
+        show()
+        window?.appearance = NSAppearance(named: .aqua)
+        language = hebrew ? .hebrew : .english
+        guard let view = window?.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds)
+        else { return nil }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        NSColor.white.setFill()
+        view.bounds.fill()
+        NSGraphicsContext.restoreGraphicsState()
+        view.cacheDisplay(in: view.bounds, to: rep)
+        return rep.representation(using: .png, properties: [:])?.base64EncodedString()
+    }
+    #endif
 
     @objc private func languageChanged() {
         language = languagePicker.selectedSegment == 1 ? .hebrew : .english

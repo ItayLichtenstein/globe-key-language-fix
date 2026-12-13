@@ -12,6 +12,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var retry: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if DEBUG
+        if let lang = ProcessInfo.processInfo.environment["FNFIX_SNAPSHOT"] {
+            print(setup.snapshotBase64(hebrew: lang == "he") ?? "")
+            exit(0)
+        }
+        #endif
         UserDefaults.standard.register(defaults: [Self.lettersKey: true])
         switcher.typesLettersInNewLanguage = UserDefaults.standard.bool(forKey: Self.lettersKey)
         switcher.onChange = { [weak self] in self?.switcherChanged() }
