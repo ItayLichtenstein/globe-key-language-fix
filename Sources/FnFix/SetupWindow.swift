@@ -54,8 +54,8 @@ final class SetupWindow: NSObject, NSWindowDelegate {
                 }
             ),
             Step(
-                title: "4. Open at login (optional)",
-                detail: "Starts FnFix automatically.",
+                title: "4. Open at login",
+                detail: "On by default, so FnFix is always running.",
                 isDone: { SMAppService.mainApp.status == .enabled },
                 buttonTitle: "Turn On / Off",
                 action: { SetupWindow.toggleOpenAtLogin() }

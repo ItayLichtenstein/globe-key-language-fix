@@ -47,7 +47,7 @@ A setup window lists each step with a button to the right System Settings page:
 1. Input Monitoring
 2. Accessibility
 3. Keyboard → *Press 🌐 key to* → **Do Nothing**
-4. Open at login (optional)
+4. Open at login (on by default)
 
 macOS does not let apps grant themselves these permissions.
 

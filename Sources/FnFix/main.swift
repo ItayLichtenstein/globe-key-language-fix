@@ -1,8 +1,10 @@
 import AppKit
+import ServiceManagement
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private static let lettersKey = "typesLettersInNewLanguage"
+    private static let launchedBeforeKey = "launchedBefore"
 
     private let switcher = Switcher()
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -13,6 +15,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         UserDefaults.standard.register(defaults: [Self.lettersKey: true])
         switcher.typesLettersInNewLanguage = UserDefaults.standard.bool(forKey: Self.lettersKey)
         switcher.onChange = { [weak self] in self?.switcherChanged() }
+
+        // Open at login is on by default; the setup window can turn it off.
+        if !UserDefaults.standard.bool(forKey: Self.launchedBeforeKey) {
+            UserDefaults.standard.set(true, forKey: Self.launchedBeforeKey)
+            try? SMAppService.mainApp.register()
+        }
 
         tryStart()
         if !switcher.isRunning {
