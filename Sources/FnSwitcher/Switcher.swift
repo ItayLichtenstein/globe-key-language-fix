@@ -27,6 +27,7 @@ final class Switcher {
 
     private var port: CFMachPort?
     private var policy = FnSwitchPolicy()
+    private var order = InputSourceOrder()
     private var sourceBeforeSwitch: TISInputSource?
     private var targetID: String?
     private var lastSelectedID: String?
@@ -141,6 +142,7 @@ final class Switcher {
             }
         case .revert:
             if let original = sourceBeforeSwitch {
+                order.revertLastTap()
                 select(original)
                 stats.reverts += 1
             } else {
@@ -153,12 +155,13 @@ final class Switcher {
 
     private func switchToNext() -> Bool {
         let sources = Self.keyboardSources()
-        guard sources.count >= 2,
-              let current = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue()
-        else { return false }
+        guard let current = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue() else { return false }
         let baseID = targetID ?? Self.id(of: current)
-        let index = sources.firstIndex { Self.id(of: $0) == baseID } ?? -1
-        let next = sources[(index + 1) % sources.count]
+        guard
+            let nextID = order.target(current: baseID, available: sources.map(Self.id(of:)),
+                                      now: SystemClock.nowMs()),
+            let next = sources.first(where: { Self.id(of: $0) == nextID })
+        else { return false }
         sourceBeforeSwitch = sources.first { Self.id(of: $0) == baseID } ?? current
         select(next)
         stats.switches += 1
@@ -212,6 +215,9 @@ final class Switcher {
     }
 
     private func sourceChanged() {
+        if targetID == nil, let current = Self.currentID() {
+            order.noteActive(current, now: SystemClock.nowMs())
+        }
         guard targetID == nil, let expected = lastSelectedID else { return }
         let recentFnUp = SystemClock.nowMs() - fnUpAt < Self.systemSwitchWindowMs
         if recentFnUp, Self.currentID() != expected, !systemAlsoSwitches {
