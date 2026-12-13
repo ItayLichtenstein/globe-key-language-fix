@@ -1,5 +1,12 @@
 # globe-key-language-fix
 
+[![CI](https://github.com/ItayLichtenstein/globe-key-language-fix/actions/workflows/ci.yml/badge.svg)](https://github.com/ItayLichtenstein/globe-key-language-fix/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Open source](https://img.shields.io/badge/open%20source-100%25-brightgreen)
+![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)
+
+**[⬇️ Download FnFix](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest)**, free and open source.
+
 On macOS, the fn/🌐 key switches the input language only when it is **released**, and only if no other key was pressed while it was held. When typing fast, the next key often goes down before fn comes up, so the switch is cancelled (or a fn shortcut fires) and text comes out in the wrong language.
 
 This project measures the problem, then fixes it.
@@ -9,7 +16,7 @@ This project measures the problem, then fixes it.
 | Stage | State |
 | --- | --- |
 | **GlobeMeter**: measure how often and why the switch fails | ✅ working |
-| **FnFix**: switch on press, handle fn + letter | 🧪 prototype, in daily testing |
+| **FnFix**: switch on press, handle fn + letter | ✅ released, in daily testing |
 
 ## Findings so far
 
@@ -26,7 +33,7 @@ A menu bar app that switches the keyboard layout the moment fn goes **down**.
 - Keys typed while the switch is in flight (1–30 ms) are held back and replayed once the new layout is active, so they come out in the new language.
 - **fn + letter** switches and types the letter instead of running the fn shortcut (e.g. fn+N). This can be turned off in the menu.
 - **fn + arrow, Delete, F-keys, or fn + Control/Option/Command/Shift** keep their meaning: the switch is reverted and the keys pass through unchanged.
-- If macOS is still set to switch on fn as well, FnFix detects the double switch and shows the setup window.
+- If macOS is still set to switch on fn as well, FnFix undoes that second switch, so no settings change is required.
 
 ### Limitations
 
@@ -40,16 +47,20 @@ A menu bar app that switches the keyboard layout the moment fn goes **down**.
 
 1. Download `FnFix-<version>.dmg` from [Releases](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest) and open it.
 2. Drag **FnFix** onto **Applications**.
-3. Open FnFix from Applications. The app is not notarized by Apple, so the first time macOS blocks it: open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+3. Open FnFix from Applications. The app is not notarized by Apple, so the first time macOS blocks it: double-click **Open Privacy & Security** in the same window and follow the steps (**Open Anyway**).
+4. A short setup, in English or Hebrew, asks for two permissions one at a time: **Input Monitoring** (to see fn) and **Accessibility** (to replay keys). macOS does not let apps grant themselves these.
 
-A setup window lists each step with a button to the right System Settings page:
+FnFix then starts with your Mac (switch it off in the menu).
 
-1. Input Monitoring
-2. Accessibility
-3. Keyboard → *Press 🌐 key to* → **Do Nothing**
-4. Open at login (on by default)
+### Verify the download
 
-macOS does not let apps grant themselves these permissions.
+The disk image is built by [GitHub Actions]({R}/actions/workflows/release.yml) from the tagged commit, not on a personal machine, and comes with a signed [build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations). To check that a download was built from this source:
+
+```bash
+gh attestation verify FnFix-<version>.dmg --repo ItayLichtenstein/globe-key-language-fix
+```
+
+Every push also runs [`scripts/security-check.sh`](scripts/security-check.sh), which fails the build unless: there are no dependencies and no networking APIs, FnFix has no file-writing code, the App Sandbox is the only entitlement, the hardened runtime is on, and only system libraries are linked. See [SECURITY.md](SECURITY.md).
 
 ### Build from source
 
