@@ -34,23 +34,23 @@ for base in [16, 32, 128, 256, 512] {
         let px = base * scale
         let data = png(width: px, height: px) { size in
             let s = size.width
-            // Key cap.
-            let rect = CGRect(x: s * 0.1, y: s * 0.1, width: s * 0.8, height: s * 0.8)
-            let cap = NSBezierPath(roundedRect: rect, xRadius: s * 0.18, yRadius: s * 0.18)
+            // Full-bleed background: macOS applies its own rounded mask, and an
+            // icon with transparent margins gets placed on a gray plate instead.
+            let cap = NSBezierPath(rect: CGRect(x: 0, y: 0, width: s, height: s))
             NSGradient(starting: NSColor(red: 0.22, green: 0.52, blue: 1.0, alpha: 1),
                        ending: NSColor(red: 0.12, green: 0.30, blue: 0.82, alpha: 1))!.draw(in: cap, angle: -90)
             // Globe.
-            let config = NSImage.SymbolConfiguration(pointSize: s * 0.40, weight: .medium)
+            let config = NSImage.SymbolConfiguration(pointSize: s * 0.52, weight: .medium)
                 .applying(.init(paletteColors: [.white]))
             if let globe = NSImage(systemSymbolName: "globe", accessibilityDescription: nil)?
                 .withSymbolConfiguration(config) {
                 let g = globe.size
-                globe.draw(in: CGRect(x: (s - g.width) / 2 - s * 0.03, y: (s - g.height) / 2 + s * 0.03,
+                globe.draw(in: CGRect(x: (s - g.width) / 2, y: (s - g.height) / 2,
                                       width: g.width, height: g.height))
             }
             // Check badge, bottom right.
-            let d = s * 0.34
-            let badgeRect = CGRect(x: s * 0.90 - d * 0.85, y: s * 0.10 - d * 0.15, width: d, height: d)
+            let d = s * 0.32
+            let badgeRect = CGRect(x: s * 0.74 - d / 2, y: s * 0.26 - d / 2, width: d, height: d)
             let badge = NSBezierPath(ovalIn: badgeRect)
             NSColor(red: 0.20, green: 0.78, blue: 0.35, alpha: 1).setFill()
             badge.fill()
