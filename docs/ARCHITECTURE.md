@@ -33,6 +33,7 @@ CGEventTap (active) ──► Switcher ──► FnSwitchPolicy ──► comman
 ```
 
 - `FnSwitchPolicy` (Core) decides, per event: pass, pass without the fn flag, hold, or drop; and whether to switch or revert. No system calls, fully unit-tested.
+- `InputSourceOrder` (Core) picks the target layout: most recently used order, one tap returns to the previous layout, taps within 400 ms keep walking.
 - `Switcher` runs the policy: it owns the tap, selects input sources, holds and replays keys (posted with a marker so the tap ignores them), and watches the system's input-source notification to detect macOS switching a second time.
 - `SetupWindow` checks each permission and setting once a second and links to the exact System Settings page.
 

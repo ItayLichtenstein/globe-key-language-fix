@@ -19,14 +19,22 @@ Existing tools ([GlobeSwitch](https://github.com/sic1987/GlobeSwitch), [Globe](h
 
 ## FnSwitcher
 
-A menu bar app that switches to the next keyboard layout the moment fn goes **down**.
+A menu bar app that switches the keyboard layout the moment fn goes **down**.
+
+- **One tap** goes back to the previously used layout; **quick repeated taps** walk through the rest, like Command-Tab. With two layouts this is a plain toggle.
 
 - Keys typed while the switch is in flight (1–30 ms) are held back and replayed once the new layout is active, so they come out in the new language.
 - **fn + letter** switches and types the letter instead of running the fn shortcut (e.g. fn+N). This can be turned off in the menu.
 - **fn + arrow, Delete, F-keys, or fn + Control/Option/Command/Shift** keep their meaning: the switch is reverted and the keys pass through unchanged.
 - If macOS is still set to switch on fn as well, FnSwitcher detects the double switch and shows the setup window.
 
-**Limitation:** with the fn + letter option on, fn + letter system shortcuts (fn+N, fn+E, fn+F…) do not run.
+### Limitations
+
+- With the fn + letter option on, fn + letter system shortcuts (fn+N, fn+E, fn+F…) do not run.
+- Needs a keyboard whose fn key reaches macOS as fn (Apple keyboards do; many third-party keyboards handle fn in hardware).
+- Tested with Hebrew and English layouts. Input methods for Chinese, Japanese and Korean are untested.
+- Does not change Caps Lock or Control-Space switching.
+- macOS 14 or later.
 
 ### Build and run
 
