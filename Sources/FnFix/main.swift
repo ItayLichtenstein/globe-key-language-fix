@@ -123,9 +123,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setupItem.target = self
         menu.addItem(setupItem)
         menu.addItem(.separator())
+        // FnFix never connects to the network: this only opens the download
+        // page in the browser, where the latest version is shown.
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        info("FnFix \(version)")
+        let updates = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
+        updates.target = self
+        menu.addItem(updates)
         menu.addItem(NSMenuItem(title: "Quit FnFix", action: #selector(NSApplication.terminate(_:)),
                                 keyEquivalent: "q"))
         item.menu = menu
+    }
+
+    @objc private func checkForUpdates() {
+        NSWorkspace.shared.open(URL(string: "https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest")!)
     }
 
     @objc private func toggleLetters() {

@@ -5,6 +5,8 @@
 3. Double-click **Privacy & Security** in the same window, scroll down and click **Open Anyway**.
 4. FnFix opens a short setup (two switches) and tells you when it is ready.
 
+**Updating from an earlier version:** click the globe icon in the menu bar → **Quit FnFix**. Then open the new **FnFix.dmg**, drag **FnFix** to **Applications**, click **Replace**, and double-click **Open FnFix**. From version 0.3 on, your permissions are kept.
+
 <details>
 <summary>For developers: verify the file (not needed to install)</summary>
 

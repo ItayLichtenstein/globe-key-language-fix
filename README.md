@@ -51,6 +51,8 @@ A menu bar app that switches the keyboard layout the moment fn goes **down**.
 4. Double-click **Privacy & Security** in the same window, scroll down and click **Open Anyway**.
 5. A short setup, in English or Hebrew, asks for two permissions one at a time: **Input Monitoring** (to see fn) and **Accessibility** (to replay keys). macOS does not let apps grant themselves these.
 
+**Updating:** in FnFix's menu, **Check for Updates…** opens the download page (FnFix itself never connects to the network). Quit FnFix, download the new version, drag it to Applications and click **Replace**. Releases are signed with the project's own certificate, so macOS keeps FnFix's permissions across updates.
+
 FnFix then starts with your Mac (switch it off in the menu).
 
 ### Verify the download
@@ -90,7 +92,7 @@ scripts/build-app.sh GlobeMeter
 open build/GlobeMeter.app
 ```
 
-Grant **Input Monitoring** when asked (System Settings → Privacy & Security). Ad-hoc signed builds must be re-approved after each rebuild.
+Grant **Input Monitoring** when asked (System Settings → Privacy & Security). Builds from source are ad-hoc signed and must be re-approved after each rebuild; released builds are signed with the project certificate and keep their approval.
 
 Menu: a press counter, **Mark a missed switch** (ground truth for when a miss is noticed), pause, open data folder.
 

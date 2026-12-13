@@ -61,6 +61,16 @@ grep -rnE "URLSession|Network|socket|NWConnection" Sources/
 cat ~/Library/Containers/local.globe-key-language-fix.GlobeMeter/Data/Library/Application\ Support/GlobeMeter/records.jsonl
 ```
 
+## Code signing
+
+Released apps are signed with the project's self-signed certificate "FnFix Self-Signed" (SHA-1 `13FB51469A00077A8B8DE7A7C032D6D2F3B9D6B1`). It is not an Apple certificate, so macOS still asks for approval the first time; its only job is to keep FnFix's identity the same across versions, so macOS keeps its permissions after an update. The private key is kept as an encrypted GitHub Actions secret. Check a copy with:
+
+```bash
+codesign -d -r- /Applications/FnFix.app
+```
+
+The designated requirement must name `certificate leaf = H"13fb51469a00077a8b8de7a7c032d6d2f3b9d6b1"`.
+
 ## Reporting
 
 Open a GitHub issue, or a private security advisory for anything sensitive.
