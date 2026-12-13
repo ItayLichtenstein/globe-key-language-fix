@@ -36,12 +36,11 @@ A menu bar app that switches the keyboard layout the moment fn goes **down**.
 - Does not change Caps Lock or Control-Space switching.
 - macOS 14 or later.
 
-### Build and run
+### Install
 
-```bash
-scripts/build-app.sh FnSwitcher
-open build/FnSwitcher.app
-```
+1. Download `FnSwitcher-<version>.dmg` from [Releases](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest) and open it.
+2. Drag **FnSwitcher** onto **Applications**.
+3. Open FnSwitcher from Applications. The app is not notarized by Apple, so the first time macOS blocks it: open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
 
 A setup window lists each step with a button to the right System Settings page:
 
@@ -51,6 +50,13 @@ A setup window lists each step with a button to the right System Settings page:
 4. Open at login (optional)
 
 macOS does not let apps grant themselves these permissions.
+
+### Build from source
+
+```bash
+scripts/make-dmg.sh        # app + disk image in build/
+scripts/build-app.sh FnSwitcher && open build/FnSwitcher.app   # app only
+```
 
 ## GlobeMeter
 
