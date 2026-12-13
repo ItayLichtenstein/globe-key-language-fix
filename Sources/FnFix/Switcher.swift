@@ -24,6 +24,7 @@ final class Switcher {
     /// A layout change this soon after fn goes up, not made by us, means
     /// macOS is still switching on fn as well.
     private static let systemSwitchWindowMs = 600.0
+    private let sourceObserver = SourceObserver()
 
     private var port: CFMachPort?
     private var policy = FnSwitchPolicy()
@@ -49,12 +50,14 @@ final class Switcher {
     }
 
     init() {
+        // FnFix is never the active app, and AppKit holds back distributed
+        // notifications for inactive apps unless they ask for immediate delivery.
+        // Without this, macOS's own switch on fn release went unnoticed.
+        sourceObserver.onChange = { [weak self] in self?.sourceChanged() }
         DistributedNotificationCenter.default().addObserver(
-            forName: NSNotification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String),
-            object: nil, queue: .main
-        ) { _ in
-            MainActor.assumeIsolated { self.sourceChanged() }
-        }
+            sourceObserver, selector: #selector(SourceObserver.changed),
+            name: NSNotification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String),
+            object: nil, suspensionBehavior: .deliverImmediately)
     }
 
     func start() -> Bool {
@@ -93,6 +96,13 @@ final class Switcher {
             } else {
                 policy.fnReleased()
                 fnUpAt = SystemClock.nowMs()
+                // Backup for the notification: look again while macOS may still
+                // apply its own switch.
+                for delay in [0.1, 0.3, 0.55] {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                        MainActor.assumeIsolated { self?.sourceChanged() }
+                    }
+                }
             }
             return .pass
 
@@ -245,6 +255,15 @@ final class Switcher {
         guard let pointer = TISGetInputSourceProperty(source, kTISPropertyInputSourceID) else { return "" }
         return Unmanaged<CFString>.fromOpaque(pointer).takeUnretainedValue() as String
     }
+}
+
+/// Receives input-source change notifications (selector-based, so delivery
+/// can be immediate).
+/// Delivered on the main thread, whose run loop the center was registered on.
+@MainActor
+final class SourceObserver: NSObject {
+    var onChange: (() -> Void)?
+    @objc func changed() { onChange?() }
 }
 
 enum SystemClock {

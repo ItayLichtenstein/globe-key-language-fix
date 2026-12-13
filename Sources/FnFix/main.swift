@@ -82,10 +82,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func refresh() {
-        // Monochrome: a thin globe with a check (like the app icon); a warning sign
-        // while setup is unfinished.
-        item.button?.image = switcher.isRunning ? Self.menuBarIcon
-            : NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "FnFix")
+        // Monochrome thin globe with a check, like the app icon. If setup is
+        // unfinished, the menu says so and the setup window stays open.
+        item.button?.image = Self.menuBarIcon
         item.button?.title = ""
 
         let menu = NSMenu()
