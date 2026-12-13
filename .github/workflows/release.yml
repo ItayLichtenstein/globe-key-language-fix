@@ -6,6 +6,16 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  # Rebuild an existing tag's release on GitHub's servers (for example after a
+  # local release), replacing its files with attested ones.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to rebuild, e.g. v0.3.1"
+        required: true
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 permissions:
   contents: write
@@ -17,6 +27,8 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
       - name: Unit tests
         run: scripts/test.sh
       - name: Load signing certificate
@@ -60,9 +72,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" build/FnFix.dmg build/SHA256SUMS.txt --clobber
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" build/FnFix.dmg build/SHA256SUMS.txt --clobber
           else
-            gh release create "$GITHUB_REF_NAME" build/FnFix.dmg build/SHA256SUMS.txt \
-              --title "FnFix ${GITHUB_REF_NAME#v}" --notes-file .github/release-notes.md
+            gh release create "$TAG" build/FnFix.dmg build/SHA256SUMS.txt \
+              --title "FnFix ${TAG#v}" --notes-file .github/release-notes.md
           fi
