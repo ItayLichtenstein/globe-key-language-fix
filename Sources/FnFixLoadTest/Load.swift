@@ -20,7 +20,7 @@ enum Load {
         }
         let memory = UnsafeMutableRawPointer.allocate(byteCount: memoryBytes, alignment: 16384)
         arc4random_buf(memory, memoryBytes)  // random, so macOS cannot compress it
-        let end = Date().addingTimeInterval(240)
+        let end = Date().addingTimeInterval(600)
         var offset = 0
         while getppid() == parent, Date() < end {
             memory.storeBytes(of: UInt8.random(in: 0...255), toByteOffset: offset, as: UInt8.self)

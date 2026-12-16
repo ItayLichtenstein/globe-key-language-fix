@@ -15,9 +15,9 @@ enum Scenario: String, CaseIterable {
     case tap = "fn, then typing"
     case together = "fn and a letter together"
     case frozen = "FnFix frozen 0.4 s right after fn"
-    case lostRelease = "FnFix frozen 3 s while fn is released"
+    case lostRelease = "fn release lost while FnFix is paused"
 
-    var repeats: Int { self == .lostRelease ? 4 : 10 }
+    func repeats(busy: Bool) -> Int { busy ? (self == .lostRelease ? 5 : 10) : 3 }
 }
 
 @MainActor
@@ -78,7 +78,7 @@ final class Tester: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private func showReady() {
         status.stringValue = CGPreflightPostEventAccess()
-            ? "הבדיקה מקלידה לבד בחלון הזה במשך כ־6 דקות, והמחשב יהיה איטי בזמן הזה.\nאל תיגעו במקלדת ובעכבר עד הסוף. מעבר לחלון אחר עוצר אותה."
+            ? "הבדיקה מקלידה לבד בחלון הזה במשך כ־6 דקות, והמחשב יהיה איטי בזמן הזה.\nאל תיגעו במקלדת ובעכבר עד הסוף. אם חלון אחר קופץ, לחצו על החלון הזה והיא תמשיך."
             : "כדי להקליד לבד, הבדיקה צריכה אישור.\nלחצו על הכפתור, ואז הפעילו את FnFixLoadTest ברשימה שתיפתח."
         button.title = CGPreflightPostEventAccess() ? "התחלה" : "בקשת אישור"
     }
@@ -96,13 +96,14 @@ final class Tester: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 guard Layout.all().compactMap(Layout.word(in:)).count >= 2 else { throw TestError.needsTwoLanguages }
                 for app in apps {
                     try await launch(app)
-                    try await runAll(app, load: "calm Mac")
                     load = try Load.start()
                     try await Keyboard.pause(6000)
-                    try await runAll(app, load: "busy Mac")
+                    try await runAll(app, busy: true)
+                    if load?.isRunning != true { print("NOTE: the load ended before the trials did") }
                     load?.terminate()
                     load = nil
-                    try await Keyboard.pause(3000)
+                    try await Keyboard.pause(5000)
+                    try await runAll(app, busy: false)
                 }
                 status.stringValue = "הבדיקה הסתיימה. אפשר לסגור את החלון."
                 print("DONE")
@@ -153,17 +154,41 @@ final class Tester: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     // MARK: - Trials
 
-    private func runAll(_ app: URL, load: String) async throws {
+    private func runAll(_ app: URL, busy: Bool) async throws {
+        let load = busy ? "busy Mac" : "calm Mac"
         let version = Bundle(url: app)?.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         for scenario in Scenario.allCases {
             var passed = 0
-            for number in 1...scenario.repeats {
-                status.stringValue = "אל תיגעו במקלדת ובעכבר.\nגרסה \(version) · ניסיון \(number) מתוך \(scenario.repeats)"
-                let (ok, detail) = try await trial(scenario)
+            let repeats = scenario.repeats(busy: busy)
+            for number in 1...repeats {
+                status.stringValue = "אל תיגעו במקלדת ובעכבר.\nגרסה \(version) · ניסיון \(number) מתוך \(repeats)"
+                let (ok, detail) = try await trialInFront(scenario)
                 if ok { passed += 1 }
                 print("  \(ok ? "ok  " : "FAIL") \(version) | \(load) | \(scenario.rawValue) | \(detail)")
             }
-            print("RESULT \(version) | \(load) | \(scenario.rawValue) | \(passed)/\(scenario.repeats)")
+            print("RESULT \(version) | \(load) | \(scenario.rawValue) | \(passed)/\(repeats)")
+        }
+    }
+
+    /// Runs a trial, and if another window comes to the front, waits for the
+    /// test window to return and runs it again.
+    private func trialInFront(_ scenario: Scenario) async throws -> (Bool, String) {
+        while true {
+            do {
+                if !NSApp.isActive || window.attachedSheet != nil { throw TestError.lostFocus }
+                window.makeKeyAndOrderFront(nil)
+                return try await trial(scenario)
+            } catch TestError.lostFocus {
+                print("  paused: \(NSWorkspace.shared.frontmostApplication?.localizedName ?? "?") came to the front")
+                let before = status.stringValue
+                status.stringValue = "הבדיקה ממתינה. לחצו על החלון הזה כדי להמשיך."
+                while !NSApp.isActive {
+                    guard window.isVisible else { throw TestError.lostFocus }
+                    try await Keyboard.pause(200)
+                }
+                status.stringValue = before
+                try await Keyboard.pause(3500)  // let FnFix finish with the dropped trial
+            }
         }
     }
 
@@ -175,6 +200,7 @@ final class Tester: NSObject, NSApplicationDelegate, NSWindowDelegate {
             throw TestError.needsTwoLanguages
         }
         var wanted = other
+        var lost = false
         switch scenario {
         case .tap:
             try await tapFn()
@@ -198,9 +224,18 @@ final class Tester: NSObject, NSApplicationDelegate, NSWindowDelegate {
         case .lostRelease:
             try Keyboard.send(Keyboard.fn, down: true, fnHeld: true)
             try await Keyboard.pause(100)
-            try freeze(seconds: 3)
+            // macOS turns off a tap that does not answer. The first event makes
+            // it notice; fn is released only once the tap is off, so FnFix never
+            // hears of it.
+            try freeze(seconds: 6)
+            try Keyboard.send(Keyboard.shift, down: true, fnHeld: true)
+            let frozenAt = Date()
+            while let pid = fnFix?.processIdentifier, Self.hasTap(pid), Date().timeIntervalSince(frozenAt) < 5 {
+                try await Keyboard.pause(50)
+            }
+            lost = !(fnFix.map { Self.hasTap($0.processIdentifier) } ?? false)
             try Keyboard.send(Keyboard.fn, down: false)
-            try await Keyboard.pause(5000)
+            try await Keyboard.pause(max(0, 8000 - Int(Date().timeIntervalSince(frozenAt) * 1000)))
             // Whatever the press led to, typing now must not change it.
             wanted = Layout.currentID()
             try await Keyboard.type(Keyboard.word)
@@ -212,7 +247,7 @@ final class Tester: NSObject, NSApplicationDelegate, NSWindowDelegate {
         try await Keyboard.pause(900)  // anything extra, or a late switch, shows up now
         let typed = text.string, after = Layout.currentID()
         let ok = typed == expected && after == wanted
-        return (ok, "expected \(expected), got \(typed.isEmpty ? "nothing" : typed), language \(after == wanted ? "right" : "WRONG"), waited \(waited) ms")
+        return (ok, "expected \(expected), got \(typed.isEmpty ? "nothing" : typed), language \(after == wanted ? "right" : "WRONG"), waited \(waited) ms\(scenario == .lostRelease ? ", release \(lost ? "lost" : "NOT lost")" : "")")
     }
 
     private func tapFn() async throws {

@@ -5,17 +5,19 @@ import Carbon
 @MainActor
 enum Keyboard {
     static let fn: CGKeyCode = 63
+    static let shift: CGKeyCode = 56
     /// The keys A, S and D.
     static let word: [CGKeyCode] = [0, 1, 2]
     private static let source = CGEventSource(stateID: .hidSystemState)
 
-    /// Keys only ever go to the test's own window: anything else stops the run.
+    /// Keys only ever go to the test's own window: if another is in front, the
+    /// trial is dropped and tried again later.
     static func send(_ key: CGKeyCode, down: Bool, fnHeld: Bool = false) throws {
         guard NSApp.isActive, NSApp.keyWindow != nil else { throw TestError.lostFocus }
         guard let event = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: down) else {
             throw TestError.noEvent
         }
-        if key == fn { event.type = .flagsChanged }
+        if key == fn || key == shift { event.type = .flagsChanged }
         event.flags = fnHeld ? .maskSecondaryFn : []
         event.post(tap: .cghidEventTap)
     }
