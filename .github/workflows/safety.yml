@@ -2,12 +2,17 @@ name: Safety checks
 
 # Reads FnFix's source code and fails if it contains code that connects to the
 # internet, code that writes files, or any third-party code. The download page
-# links here, so the result is easy for anyone to see.
+# links here, so the result is easy for anyone to see. Also scans the published
+# download with the ClamAV antivirus, every week with fresh virus definitions.
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  release:
+    types: [published]
+  schedule:
+    - cron: "0 6 * * 1"
 
 permissions:
   contents: read
@@ -20,3 +25,24 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check the source code
         run: scripts/security-check.sh --source-only
+
+  antivirus:
+    name: Antivirus scan of the download
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install ClamAV with current virus definitions
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq clamav p7zip-full
+          sudo systemctl stop clamav-freshclam || true
+          sudo freshclam
+      - name: Download FnFix as a user would
+        run: |
+          mkdir scan
+          curl -fsSL -o scan/FnFix.dmg "https://github.com/${{ github.repository }}/releases/latest/download/FnFix.dmg"
+          sha256sum scan/FnFix.dmg
+          # Unpack it too, so the app inside is scanned as plain files.
+          7z x -y -oscan/unpacked scan/FnFix.dmg >/dev/null || true
+          test -n "$(find scan/unpacked -path '*FnFix.app/Contents/MacOS/FnFix' -type f)"
+      - name: Scan (fails if anything is found)
+        run: clamscan --recursive --infected scan
