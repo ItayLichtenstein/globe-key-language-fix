@@ -221,7 +221,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func checkForUpdates() {
         let language = setup.language == .hebrew ? "he" : "en"
-        NSWorkspace.shared.open(URL(string: "https://itaylichtenstein.github.io/globe-key-language-fix/#\(language)")!)
+        // The page compares this version with the latest one. What follows #
+        // is read by the page itself and is not sent to the web server.
+        let page = "https://itaylichtenstein.github.io/globe-key-language-fix/update/"
+        NSWorkspace.shared.open(URL(string: "\(page)#\(language)&v=\(Self.version)")!)
     }
 
     private static let version =
