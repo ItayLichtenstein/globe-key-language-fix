@@ -28,17 +28,22 @@ Existing tools ([GlobeSwitch](https://github.com/sic1987/GlobeSwitch), [Globe](h
 
 A menu bar app that makes the 🌐/fn key switch every time, working together with macOS's own switching.
 
-macOS switches the layout when fn is released, but cancels the switch if another key was down at any moment fn was held. When typing fast that happens often, and every missed switch we measured was such an overlap. FnFix steps in only then:
+macOS switches the layout when fn is released, but cancels the switch if another key was down at any moment fn was held. When typing fast that happens often. Now and then macOS also switches late, or not at all, after a clean tap. FnFix steps in only then:
 
-- **fn tapped alone:** FnFix does nothing. macOS switches as usual, with its own language bubble.
+- **fn tapped alone:** macOS switches as usual, with its own language bubble. If you start typing before it has switched, the letters are held back and come out in the new language. If macOS has not switched after half a second, FnFix switches instead.
 - **fn + letter** (pressed together): macOS would cancel, so FnFix switches right away. The letter is held back for the few milliseconds the switch takes and comes out in the new language, instead of running an fn+letter shortcut (e.g. fn+N). This can be turned off in the menu.
 - **A key still held when fn goes down** (fast typing): macOS would cancel, so FnFix switches when fn is released.
 - **fn + arrow, Delete, F-keys, or fn + Control/Option/Command/Shift** are shortcuts: FnFix does nothing and they keep their meaning.
 - With 3 or more layouts, FnFix picks the previously used layout, like macOS does.
 - If FnFix is quit, the key simply behaves as stock macOS.
 
+### Report
+
+**Copy Report** in the menu puts a short text on the clipboard: how many fn presses switched on time, late, or only thanks to FnFix. It contains counts only (no keys, text or app names), and nothing is sent: you choose whether to paste it to someone.
+
 ### Limitations
 
+- If 🌐 is set to something other than Change Input Source (emoji, dictation, nothing), FnFix still switches the language half a second after an fn tap.
 - Works with macOS's 🌐 key setting **Press 🌐 key to: Change Input Source** (the usual setting when you have more than one language). FnFix rescues the switches that setting misses.
 - With the fn + letter option on, fn + letter system shortcuts (fn+N, fn+E, fn+F…) do not run.
 - Needs a keyboard whose fn key reaches macOS as fn (Apple keyboards do; many third-party keyboards handle fn in hardware).
@@ -54,7 +59,7 @@ macOS switches the layout when fn is released, but cancels the switch if another
 4. Double-click **Privacy & Security** in the same window, scroll down and click **Open Anyway**.
 5. A short setup, in English or Hebrew, asks for two permissions one at a time: **Input Monitoring** (to see fn) and **Accessibility** (to replay keys). macOS does not let apps grant themselves these.
 
-**Updating:** in FnFix's menu, **Check for Updates…** opens the download page (FnFix itself never connects to the network). Quit FnFix, download the new version, drag it to Applications and click **Replace**. Releases are signed with the project's own certificate, so macOS keeps FnFix's permissions across updates.
+**Updating:** in FnFix's menu, **Check for Updates…** opens the [latest release](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest), which has step-by-step update instructions in English and Hebrew (FnFix itself never connects to the network). Releases are signed with the project's own certificate, so macOS keeps FnFix's permissions across updates.
 
 FnFix then starts with your Mac (switch it off in the menu).
 

@@ -3,9 +3,11 @@
 ///
 /// FnFix works together with macOS's own 🌐/fn switching instead of against it.
 /// macOS switches the language when fn is released, but cancels that switch
-/// if another key was down at any moment fn was held. Every missed switch we
-/// measured was such an overlap. So:
-/// - fn tapped alone: FnFix does nothing; macOS switches (with its own bubble).
+/// if another key was down at any moment fn was held. Now and then it also
+/// switches late, or not at all, after a clean tap. So:
+/// - fn tapped alone: macOS switches (with its own bubble). Typing that starts
+///   before it has switched is held back, and replayed in the new language.
+///   If macOS has not switched by a deadline, FnFix switches instead.
 /// - A typing key pressed while fn is held: macOS will cancel, so FnFix
 ///   switches right away. The key is held back and replayed once the new
 ///   layout is active, so it comes out in the new language, without the fn
@@ -42,6 +44,11 @@ public struct FnSwitchPolicy: Sendable {
     /// True between a switch command and `switchConfirmed()`.
     public private(set) var isSwitching = false
 
+    /// fn was tapped alone and macOS has not switched yet.
+    public private(set) var isAwaitingMacOS = false
+    /// Typing started while waiting, so every key is held to keep their order.
+    private var holdingForMacOS = false
+
     private var fnDown = false
     private var comboDecided = false
     private var keyDownAtPress = false
@@ -49,18 +56,46 @@ public struct FnSwitchPolicy: Sendable {
     public init() {}
 
     /// fn went down. `keyAlreadyDown`: a non-modifier key was still held.
-    public mutating func fnPressed(keyAlreadyDown: Bool) {
-        guard !fnDown else { return }
+    ///
+    /// If the previous tap is still waiting for macOS, the wait ends here. Keys
+    /// typed since then were meant for the new language, so FnFix switches for
+    /// them; with none typed, this is just the user trying again.
+    public mutating func fnPressed(keyAlreadyDown: Bool) -> Command? {
+        guard !fnDown else { return nil }
+        let command = holdingForMacOS ? startSwitch() : nil
+        stopWaiting()
         fnDown = true
         comboDecided = false
         keyDownAtPress = keyAlreadyDown
+        return command
     }
 
     public mutating func fnReleased() -> Command? {
         guard fnDown else { return nil }
         fnDown = false
-        guard !comboDecided, keyDownAtPress else { return nil }
+        guard !comboDecided else { return nil }
+        guard keyDownAtPress else {
+            isAwaitingMacOS = true
+            return nil
+        }
         return startSwitch()
+    }
+
+    /// macOS switched after a clean tap: held keys can be replayed.
+    public mutating func macOSSwitched() {
+        stopWaiting()
+    }
+
+    /// macOS did not switch in time after a clean tap: FnFix switches instead.
+    public mutating func macOSTimedOut() -> Command? {
+        guard isAwaitingMacOS else { return nil }
+        stopWaiting()
+        return startSwitch()
+    }
+
+    private mutating func stopWaiting() {
+        isAwaitingMacOS = false
+        holdingForMacOS = false
     }
 
     /// Control, Option, Command or Shift went down while fn is held.
@@ -75,9 +110,10 @@ public struct FnSwitchPolicy: Sendable {
             comboDecided = true
             if typesInNewLanguage { command = startSwitch() }
         }
+        if isAwaitingMacOS, isDown, !isRepeat, kind.isTyping { holdingForMacOS = true }
         let stripFn = typesInNewLanguage && fnFlag
         let disposition: Disposition
-        if isSwitching {
+        if isSwitching || holdingForMacOS {
             disposition = isRepeat ? .drop : .hold(stripFn: stripFn)
         } else {
             disposition = stripFn ? .passWithoutFn : .pass

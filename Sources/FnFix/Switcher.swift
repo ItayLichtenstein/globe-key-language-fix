@@ -9,13 +9,6 @@ import GlobeMeterCore
 /// while a switch is in flight (milliseconds) and are never stored or sent.
 @MainActor
 final class Switcher {
-    struct Stats {
-        var switches = 0
-        var replayed = 0
-        var timeouts = 0
-        var lastSwitchMs = 0.0
-    }
-
     private static let fnKeyCode: UInt16 = 63
     /// Marks events we post ourselves so the tap lets them through.
     nonisolated static let marker: Int64 = 0x676B_6C66
@@ -23,6 +16,13 @@ final class Switcher {
     /// A layout change this soon after fn goes up, not made by us, means
     /// macOS is still switching on fn as well.
     private static let systemSwitchWindowMs = 600.0
+    /// After fn is tapped alone, macOS has this long to switch. Its median is
+    /// about 20 ms; past this, FnFix switches instead.
+    private static let macOSDeadlineMs = 500.0
+    /// fn held longer than this was probably not meant as a tap: no backup.
+    private static let longestTapMs = 1000.0
+    /// After a backup, macOS's own switch may still arrive (seen: 1.7 s).
+    private static let lateSwitchWindowMs = 2500.0
     private let sourceObserver = SourceObserver()
 
     private var port: CFMachPort?
@@ -31,6 +31,11 @@ final class Switcher {
     /// FnFix switched during the current or last fn press (macOS should have
     /// cancelled its own switch; if it did not, FnFix puts its choice back).
     private var switchedThisPress = false
+    /// FnFix switched because macOS did not, and macOS has not switched since.
+    private var backedUp = false
+    private var sourceAtPress: String?
+    private var fnDownAt = 0.0
+    private var macOSWait: Timer?
     private var targetID: String?
     private var lastSelectedID: String?
     private var waitingSince = 0.0
@@ -38,7 +43,8 @@ final class Switcher {
     private var held: [(keyCode: CGKeyCode, down: Bool, flags: CGEventFlags)] = []
     private var poll: Timer?
 
-    private(set) var stats = Stats()
+    /// Counts for the report (see `SwitchCounts`).
+    var counts = SwitchCounts()
     var onChange: (() -> Void)?
 
     var isRunning: Bool { port != nil }
@@ -91,11 +97,19 @@ final class Switcher {
 
         case .flagsChanged where keyCode == Self.fnKeyCode:
             if flags.contains(.maskSecondaryFn) {
+                if policy.isAwaitingMacOS { counts.pressedAgain += 1 }
+                stopWaitingForMacOS()
+                run(policy.fnPressed(keyAlreadyDown: Self.isNonModifierKeyDown()))
+                // This press starts clean: what macOS does from here on is its
+                // answer to this press.
                 switchedThisPress = false
-                policy.fnPressed(keyAlreadyDown: Self.isNonModifierKeyDown())
+                backedUp = false
+                sourceAtPress = targetID ?? Self.currentID()
+                fnDownAt = SystemClock.nowMs()
             } else {
                 run(policy.fnReleased())
                 fnUpAt = SystemClock.nowMs()
+                if policy.isAwaitingMacOS { waitForMacOS() }
                 // Backup for the notification: look again while macOS may still
                 // apply its own switch.
                 for delay in [0.1, 0.3, 0.55] {
@@ -151,7 +165,9 @@ final class Switcher {
     private func run(_ command: FnSwitchPolicy.Command?) {
         switch command {
         case .switchToNext:
-            if !switchToNext() {
+            if switchToNext() {
+                if !backedUp { counts.rescued += 1 }
+            } else {
                 finishSwitch()
             }
         case nil:
@@ -170,7 +186,47 @@ final class Switcher {
         else { return false }
         select(next)
         switchedThisPress = true
-        stats.switches += 1
+        return true
+    }
+
+    /// fn was tapped alone. Watch for macOS's switch, and stand in for it if it
+    /// does not come by the deadline.
+    private func waitForMacOS() {
+        if macOSHasSwitched() { return }
+        let timer = Timer(timeInterval: 0.005, repeats: true) { _ in
+            MainActor.assumeIsolated {
+                guard !self.macOSHasSwitched() else { return }
+                let now = SystemClock.nowMs()
+                guard now - self.fnUpAt > Self.macOSDeadlineMs else { return }
+                self.stopWaitingForMacOS()
+                // One keyboard layout, or a long hold: nothing to back up.
+                guard self.fnUpAt - self.fnDownAt < Self.longestTapMs, Self.keyboardSources().count > 1 else {
+                    self.policy.macOSSwitched()
+                    self.replayHeld()
+                    return
+                }
+                self.backedUp = true
+                self.counts.backups += 1
+                self.run(self.policy.macOSTimedOut())
+            }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        macOSWait = timer
+    }
+
+    private func stopWaitingForMacOS() {
+        macOSWait?.invalidate()
+        macOSWait = nil
+    }
+
+    /// Ends the wait, and lets the held keys out, if the layout has changed.
+    private func macOSHasSwitched() -> Bool {
+        guard policy.isAwaitingMacOS, let current = Self.currentID(), current != sourceAtPress else { return false }
+        stopWaitingForMacOS()
+        counts.macOSSwitched(afterMs: max(0, SystemClock.nowMs() - fnUpAt))
+        policy.macOSSwitched()
+        replayHeld()
+        onChange?()
         return true
     }
 
@@ -193,8 +249,7 @@ final class Switcher {
         let elapsed = SystemClock.nowMs() - waitingSince
         let timedOut = elapsed > Self.confirmTimeoutMs
         guard Self.currentID() == targetID || timedOut else { return }
-        if timedOut { stats.timeouts += 1 }
-        stats.lastSwitchMs = (elapsed * 10).rounded() / 10
+        if timedOut { counts.unconfirmed += 1 }
         finishSwitch()
     }
 
@@ -216,7 +271,6 @@ final class Switcher {
             event.setIntegerValueField(.eventSourceUserData, value: Self.marker)
             event.post(tap: .cgSessionEventTap)
         }
-        stats.replayed += held.count
         held.removeAll()
     }
 
@@ -224,11 +278,20 @@ final class Switcher {
     /// switched anyway, that second switch undoes ours, so put ours back.
     /// Switches macOS makes on its own (fn tapped alone) are left alone.
     private func sourceChanged() {
+        _ = macOSHasSwitched()
         guard targetID == nil, let current = Self.currentID() else { return }
         let now = SystemClock.nowMs()
+        let window = backedUp ? Self.lateSwitchWindowMs : Self.systemSwitchWindowMs
         if switchedThisPress, let expected = lastSelectedID, current != expected,
-           now - fnUpAt < Self.systemSwitchWindowMs,
+           now - fnUpAt < window,
            let source = Self.keyboardSources().first(where: { Self.id(of: $0) == expected }) {
+            if backedUp {
+                // macOS switches once per tap, so do this once: a later change
+                // is the user's own.
+                counts.lateSwitchesUndone += 1
+                backedUp = false
+                switchedThisPress = false
+            }
             select(source)
             return
         }
@@ -237,7 +300,7 @@ final class Switcher {
 
     // MARK: - Input sources
 
-    private static func keyboardSources() -> [TISInputSource] {
+    static func keyboardSources() -> [TISInputSource] {
         let filter = [
             kTISPropertyInputSourceCategory as String: kTISCategoryKeyboardInputSource as String,
             kTISPropertyInputSourceIsSelectCapable as String: true,

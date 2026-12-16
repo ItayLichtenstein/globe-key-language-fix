@@ -1,10 +1,13 @@
 import AppKit
+import GlobeMeterCore
 import ServiceManagement
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private static let lettersKey = "typesLettersInNewLanguage"
     private static let launchedBeforeKey = "launchedBefore"
+    private static let countsKey = "switchCounts"
+    private static let countsSinceKey = "switchCountsSince"
 
     private let switcher = Switcher()
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -41,9 +44,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             print(setup.snapshotBase64(hebrew: lang == "he") ?? "")
             exit(0)
         }
+        if ProcessInfo.processInfo.environment["FNFIX_REPORT"] != nil {
+            print(report())
+            exit(0)
+        }
         #endif
         UserDefaults.standard.register(defaults: [Self.lettersKey: true])
         switcher.typesLettersInNewLanguage = UserDefaults.standard.bool(forKey: Self.lettersKey)
+        loadCounts()
         switcher.onChange = { [weak self] in self?.switcherChanged() }
 
         // Open at login is on by default; the menu can turn it off.
@@ -77,7 +85,51 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         refresh()
     }
 
+    // MARK: - Report
+
+    /// The counts are kept across restarts, per version, so a report covers
+    /// days of use. They are the only thing saved besides settings.
+    private func loadCounts() {
+        let defaults = UserDefaults.standard
+        if defaults.string(forKey: "switchCountsVersion") == Self.version,
+           let data = defaults.data(forKey: Self.countsKey),
+           let counts = try? JSONDecoder().decode(SwitchCounts.self, from: data) {
+            switcher.counts = counts
+        } else {
+            defaults.set(Self.version, forKey: "switchCountsVersion")
+            defaults.set(Date(), forKey: Self.countsSinceKey)
+            defaults.removeObject(forKey: Self.countsKey)
+        }
+    }
+
+    private func saveCounts() {
+        UserDefaults.standard.set(try? JSONEncoder().encode(switcher.counts), forKey: Self.countsKey)
+    }
+
+    /// Plain text for the user to share if they choose to.
+    private func report() -> String {
+        let c = switcher.counts
+        let os = ProcessInfo.processInfo.operatingSystemVersion
+        let since = UserDefaults.standard.object(forKey: Self.countsSinceKey) as? Date ?? Date()
+        let hours = Date().timeIntervalSince(since) / 3600
+        return """
+            FnFix \(Self.version) · macOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion)
+            Counting for \(String(format: "%.1f", hours)) hours · \(Switcher.keyboardSources().count) keyboard languages
+
+            fn pressed alone: \(c.tapsAlone)
+            - macOS switched on time: \(c.macOSOnTime)
+            - macOS switched late: \(c.macOSLate) (slowest \(Int(c.slowestMs)) ms)
+            - macOS did not switch, FnFix did: \(c.backups)
+            - then macOS switched too, and FnFix corrected it: \(c.lateSwitchesUndone)
+            - fn pressed again before a switch: \(c.pressedAgain)
+
+            fn together with another key, rescued by FnFix: \(c.rescued)
+            Switches macOS did not confirm in time: \(c.unconfirmed)
+            """
+    }
+
     private func switcherChanged() {
+        saveCounts()
         refresh()
     }
 
@@ -96,8 +148,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !switcher.isRunning {
             info("Setup not finished")
         } else {
-            let s = switcher.stats
-            info("Switches rescued \(s.switches) · replayed keys \(s.replayed)")
+            info("Switches rescued \(switcher.counts.rescued + switcher.counts.backups)")
         }
         menu.addItem(.separator())
 
@@ -115,11 +166,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let setupItem = NSMenuItem(title: "Setup…", action: #selector(showSetup), keyEquivalent: "")
         setupItem.target = self
         menu.addItem(setupItem)
+
+        let report = NSMenuItem(title: "Copy Report", action: #selector(copyReport), keyEquivalent: "")
+        report.target = self
+        report.toolTip = "Copies counts of fn presses (no keys or text) so you can paste them to someone."
+        menu.addItem(report)
         menu.addItem(.separator())
         // FnFix never connects to the network: this only opens the download
         // page in the browser, where the latest version is shown.
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
-        info("FnFix \(version)")
+        info("FnFix \(Self.version)")
         let updates = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
         updates.target = self
         menu.addItem(updates)
@@ -130,6 +185,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func checkForUpdates() {
         NSWorkspace.shared.open(URL(string: "https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest")!)
+    }
+
+    private static let version =
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+
+    /// Puts the counts on the clipboard. Nothing is sent: the user pastes it.
+    @objc private func copyReport() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(report(), forType: .string)
     }
 
     @objc private func toggleLetters() {

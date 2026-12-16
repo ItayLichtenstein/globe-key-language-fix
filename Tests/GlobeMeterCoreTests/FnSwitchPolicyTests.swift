@@ -3,14 +3,14 @@ import Testing
 
 @Test func fnAloneLeavesSwitchingToMacOS() {
     var policy = FnSwitchPolicy()
-    policy.fnPressed(keyAlreadyDown: false)
+    _ = policy.fnPressed(keyAlreadyDown: false)
     #expect(!policy.isSwitching)
     #expect(policy.fnReleased() == nil)
 }
 
 @Test func letterWithFnSwitchesAndIsHeldWithoutFn() {
     var policy = FnSwitchPolicy()
-    policy.fnPressed(keyAlreadyDown: false)
+    _ = policy.fnPressed(keyAlreadyDown: false)
     let held = policy.key(.letter, isDown: true, isRepeat: false, fnFlag: true)
     #expect(held == .init(disposition: .hold(stripFn: true), command: .switchToNext))
 
@@ -22,7 +22,7 @@ import Testing
 
 @Test func repeatsDuringSwitchAreDropped() {
     var policy = FnSwitchPolicy()
-    policy.fnPressed(keyAlreadyDown: false)
+    _ = policy.fnPressed(keyAlreadyDown: false)
     _ = policy.key(.letter, isDown: true, isRepeat: false, fnFlag: true)
     let decision = policy.key(.letter, isDown: true, isRepeat: true, fnFlag: true)
     #expect(decision.disposition == .drop)
@@ -30,7 +30,7 @@ import Testing
 
 @Test func arrowWithFnIsAShortcut() {
     var policy = FnSwitchPolicy()
-    policy.fnPressed(keyAlreadyDown: false)
+    _ = policy.fnPressed(keyAlreadyDown: false)
     let decision = policy.key(.arrow, isDown: true, isRepeat: false, fnFlag: true)
     #expect(decision == .init(disposition: .pass, command: nil))
     #expect(policy.fnReleased() == nil)
@@ -38,7 +38,7 @@ import Testing
 
 @Test func modifierWithFnIsAShortcut() {
     var policy = FnSwitchPolicy()
-    policy.fnPressed(keyAlreadyDown: true)
+    _ = policy.fnPressed(keyAlreadyDown: true)
     policy.modifierPressedWithFn()
     let letter = policy.key(.letter, isDown: true, isRepeat: false, fnFlag: true)
     #expect(letter.command == nil)
@@ -47,31 +47,80 @@ import Testing
 
 @Test func onlyTheFirstKeyDecides() {
     var policy = FnSwitchPolicy()
-    policy.fnPressed(keyAlreadyDown: false)
+    _ = policy.fnPressed(keyAlreadyDown: false)
     _ = policy.key(.arrow, isDown: true, isRepeat: false, fnFlag: true)
     let letter = policy.key(.letter, isDown: true, isRepeat: false, fnFlag: true)
     #expect(letter == .init(disposition: .passWithoutFn, command: nil))
 }
 
-@Test func keyAfterFnReleaseChangesNothing() {
+private func tappedAlone() -> FnSwitchPolicy {
     var policy = FnSwitchPolicy()
-    policy.fnPressed(keyAlreadyDown: false)
+    _ = policy.fnPressed(keyAlreadyDown: false)
     _ = policy.fnReleased()
-    let decision = policy.key(.letter, isDown: true, isRepeat: false, fnFlag: false)
-    #expect(decision == .init(disposition: .pass, command: nil))
+    return policy
+}
+
+@Test func typingAfterATapIsHeldUntilMacOSSwitches() {
+    var policy = tappedAlone()
+    let down = policy.key(.letter, isDown: true, isRepeat: false, fnFlag: false)
+    #expect(down == .init(disposition: .hold(stripFn: false), command: nil))
+    // Everything after the first letter is held too, so the order is kept.
+    #expect(policy.key(.letter, isDown: false, isRepeat: false, fnFlag: false).disposition == .hold(stripFn: false))
+    #expect(policy.key(.backspace, isDown: true, isRepeat: false, fnFlag: false).disposition == .hold(stripFn: false))
+    #expect(policy.key(.letter, isDown: true, isRepeat: true, fnFlag: false).disposition == .drop)
+
+    policy.macOSSwitched()
+    #expect(policy.key(.letter, isDown: true, isRepeat: false, fnFlag: false).disposition == .pass)
+    #expect(policy.macOSTimedOut() == nil)
+}
+
+@Test func fnFixSwitchesWhenMacOSDoesNot() {
+    var policy = tappedAlone()
+    _ = policy.key(.letter, isDown: true, isRepeat: false, fnFlag: false)
+    #expect(policy.macOSTimedOut() == .switchToNext)
+    #expect(policy.key(.letter, isDown: true, isRepeat: false, fnFlag: false).disposition == .hold(stripFn: false))
+    policy.switchConfirmed()
+    #expect(policy.key(.letter, isDown: true, isRepeat: false, fnFlag: false).disposition == .pass)
+}
+
+@Test func arrowsAndShortcutsAfterATapAreNotDelayed() {
+    var policy = tappedAlone()
+    #expect(policy.key(.arrow, isDown: true, isRepeat: false, fnFlag: false).disposition == .pass)
+    #expect(policy.key(.shortcut, isDown: true, isRepeat: false, fnFlag: false).disposition == .pass)
+}
+
+@Test func tappingAgainWithNothingTypedDoesNotSwitchTwice() {
+    var policy = tappedAlone()
+    #expect(policy.fnPressed(keyAlreadyDown: false) == nil)
+    #expect(!policy.isAwaitingMacOS)
+}
+
+@Test func tappingAgainAfterTypingSwitchesForTheHeldKeys() {
+    var policy = tappedAlone()
+    _ = policy.key(.letter, isDown: true, isRepeat: false, fnFlag: false)
+    #expect(policy.fnPressed(keyAlreadyDown: false) == .switchToNext)
+}
+
+@Test func shortcutsAreNotWaitedFor() {
+    var policy = FnSwitchPolicy()
+    _ = policy.fnPressed(keyAlreadyDown: false)
+    _ = policy.key(.arrow, isDown: true, isRepeat: false, fnFlag: true)
+    _ = policy.fnReleased()
+    #expect(!policy.isAwaitingMacOS)
+    #expect(policy.macOSTimedOut() == nil)
 }
 
 @Test func letterToggleOffKeepsFnShortcut() {
     var policy = FnSwitchPolicy()
     policy.typesLettersInNewLanguage = false
-    policy.fnPressed(keyAlreadyDown: false)
+    _ = policy.fnPressed(keyAlreadyDown: false)
     let decision = policy.key(.letter, isDown: true, isRepeat: false, fnFlag: true)
     #expect(decision == .init(disposition: .pass, command: nil))
 }
 
 @Test func keyHeldFromBeforeFnSwitchesOnRelease() {
     var policy = FnSwitchPolicy()
-    policy.fnPressed(keyAlreadyDown: true)
+    _ = policy.fnPressed(keyAlreadyDown: true)
     // The key-up of the letter pressed before fn is not a combo.
     let up = policy.key(.letter, isDown: false, isRepeat: false, fnFlag: true)
     #expect(up.command == nil)

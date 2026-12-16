@@ -1,11 +1,60 @@
 ## [⬇️ Download FnFix](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest/download/FnFix.dmg)
 
-1. Open the downloaded **FnFix.dmg** and drag **FnFix** to **Applications**.
-2. Double-click **Open FnFix** in the same window. macOS shows a warning the first time: click **Done**.
-3. Double-click **Privacy & Security** in the same window, scroll down and click **Open Anyway**.
-4. FnFix opens a short setup (two switches) and tells you when it is ready.
+<details>
+<summary><b>🇮🇱 הוראות בעברית: לחצו כאן</b></summary>
+<div dir="rtl">
 
-**Updating from an earlier version:** click the globe icon in the menu bar → **Quit FnFix**. Then open the new **FnFix.dmg**, drag **FnFix** to **Applications**, click **Replace**, and double-click **Open FnFix**. From version 0.3 on, your permissions are kept.
+### כבר יש לכם FnFix? כך מעדכנים
+
+**צריך לעדכן?** לחצו על סמל FnFix בשורת התפריטים למעלה (גלובוס עם וי). מספר הגרסה שלכם כתוב בתפריט. אם הוא נמוך מהמספר שבראש הדף הזה, יש עדכון.
+
+1. **הורידו** את הקובץ מהקישור בראש הדף.
+2. **סגרו את FnFix:** לחצו על הגלובוס עם הווי ואז על **Quit FnFix**.
+3. **פתחו את הקובץ שהורדתם עכשיו.** אם יש כמה קבצים בשם FnFix בתיקיית ההורדות, פתחו את החדש ביותר.
+4. **גררו את FnFix אל Applications**, ובחרו **החלף** (Replace).
+5. **לחצו פעמיים על Open FnFix** באותו חלון.
+
+**הופיעה אזהרה?** לחצו **סיום** (Done). לחצו פעמיים על **Privacy & Security** באותו חלון, גללו למטה ולחצו **פתח בכל זאת** (Open Anyway).
+
+**זהו.** הגלובוס עם הווי חזר, ובתפריט שלו כתוב מספר הגרסה החדש. אין צורך לאשר שוב הרשאות (מגרסה 0.3 ומעלה).
+
+### מתקינים בפעם הראשונה?
+
+1. **הורידו** את הקובץ מהקישור בראש הדף ופתחו אותו.
+2. **גררו את FnFix אל Applications.**
+3. **לחצו פעמיים על Open FnFix** באותו חלון. תופיע אזהרה: לחצו **סיום** (Done).
+4. **לחצו פעמיים על Privacy & Security** באותו חלון, גללו למטה ולחצו **פתח בכל זאת** (Open Anyway).
+5. **ייפתח חלון הגדרה קצר.** עקבו אחריו עד שכתוב שהכול מוכן.
+
+</div>
+</details>
+
+### Already have FnFix? How to update
+
+**Is there an update?** Click the FnFix icon in the menu bar (a globe with a check mark). The menu shows your version. If it is lower than the number at the top of this page, there is an update.
+
+1. **Download** the file from the link above.
+2. **Close FnFix:** click the globe with the check mark, then **Quit FnFix**.
+3. **Open the file you just downloaded.** If Downloads has several FnFix files, open the newest.
+4. **Drag FnFix to Applications** and click **Replace**.
+5. **Double-click Open FnFix** in the same window.
+
+**See a warning?** Click **Done**. Double-click **Privacy & Security** in the same window, scroll down and click **Open Anyway**.
+
+**That's it.** The globe is back, and its menu shows the new version number. You do not need to grant permissions again (from version 0.3 on).
+
+### Installing for the first time
+
+1. **Download** the file from the link above and open it.
+2. **Drag FnFix to Applications.**
+3. **Double-click Open FnFix** in the same window. A warning appears: click **Done**.
+4. **Double-click Privacy & Security** in the same window, scroll down and click **Open Anyway**.
+5. **A short setup opens.** Follow it until it says FnFix is ready.
+
+### New in 0.3.2
+
+- Type right after tapping fn: the letters wait for the language to change, so they come out in the right one. If macOS does not switch within half a second, FnFix does.
+- **Copy Report** in the menu copies counts of how the fn presses went (no keys or text), to paste to whoever is helping you.
 
 <details>
 <summary>For developers: verify the file (not needed to install)</summary>
