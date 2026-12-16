@@ -23,6 +23,8 @@ if grep -rnE "FileManager|FileHandle|fopen|\.write\(to|createFile" Sources/FnFix
 fi
 pass "FnFix has no file-writing code"
 
+if [ "${1:-}" = --source-only ]; then echo "All source checks passed."; exit 0; fi
+
 # 4. Built apps: sandbox is the only entitlement, hardened runtime is on,
 #    and they link only system libraries.
 for app in GlobeMeter FnFix; do

@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FnFix: לוחצים fn/🌐 והשפה לא מתחלפת?</title>
-<meta name="description" content="אפליקציה קטנה וחינמית למק שמתקנת את החלפת השפה עם fn. להורדה והוראות התקנה.">
+<title>‏לוחצים fn/🌐 והשפה לא מתחלפת? יש לזה פתרון</title>
+<meta name="description" content="אפליקציה קטנה וחינמית למק שמתקנת את החלפת השפה עם fn. להורדה ולהוראות התקנה.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="FnFix">
 <meta property="og:locale" content="he_IL">
 <meta property="og:url" content="https://itaylichtenstein.github.io/globe-key-language-fix/">
-<meta property="og:title" content="FnFix: לוחצים fn/🌐 והשפה לא מתחלפת?">
-<meta property="og:description" content="אפליקציה קטנה וחינמית למק שמתקנת את החלפת השפה עם fn. להורדה והוראות התקנה.">
-<meta property="og:image" content="https://itaylichtenstein.github.io/globe-key-language-fix/site/share.png?v=2">
+<meta property="og:title" content="‏לוחצים fn/🌐 והשפה לא מתחלפת? יש לזה פתרון">
+<meta property="og:description" content="אפליקציה קטנה וחינמית למק שמתקנת את החלפת השפה עם fn. להורדה ולהוראות התקנה.">
+<meta property="og:image" content="https://itaylichtenstein.github.io/globe-key-language-fix/site/share.png?v=3">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="בלי FnFix יוצא akuo, עם FnFix יוצא שלום">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="site/icon.png">
 <style>
-:root{color-scheme:light dark;--bg:#f6f8fc;--card:#fff;--ink:#1b1f27;--mute:#4a5365;--line:#dfe4ee;--blue:#1f55d6;--badbg:#fff0ee;--bad:#a32d24;--goodbg:#ecf9ef;--good:#1d6b35}
-@media(prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b2029;--ink:#eef1f6;--mute:#b1bac9;--line:#313947;--blue:#3a72f2;--badbg:#3a1f1d;--bad:#ffb4ab;--goodbg:#17321f;--good:#9fe0b0}}
+:root{color-scheme:light dark;--bg:#f6f8fc;--card:#fff;--ink:#1b1f27;--mute:#4a5365;--line:#dfe4ee;--blue:#1f55d6;--bad:#a32d24;--good:#1d6b35}
+@media(prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1b2029;--ink:#eef1f6;--mute:#b1bac9;--line:#313947;--blue:#3a72f2;--bad:#ffb4ab;--good:#9fe0b0}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
 .lang{max-width:720px;margin:auto;padding:16px 20px 0;direction:ltr;text-align:right}
@@ -27,19 +27,18 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 -apple-system,
 main{max-width:720px;margin:auto;padding:24px 20px 48px}
 [data-l=he] main[lang=en],[data-l=en] main[lang=he]{display:none}
 header{display:flex;gap:18px;align-items:center}
-h1{font-size:clamp(26px,5vw,38px);line-height:1.2;margin:0;text-wrap:balance}
-.lead{font-size:20px;color:var(--mute);margin:6px 0 0}
-.cmp{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:32px 0}
-.cmp div{border-radius:16px;padding:16px;text-align:center}
-.cmp p{margin:0;font-weight:600}.cmp b{display:block;color:var(--ink);font-size:clamp(34px,8vw,52px);line-height:1.4}
-.bad{background:var(--badbg);color:var(--bad)}.good{background:var(--goodbg);color:var(--good)}
+h1{font-size:clamp(21px,3.6vw,27px);font-weight:650;line-height:1.3;margin:0;text-wrap:balance}
+.lead{color:var(--mute);margin:2px 0 0}
+.cmp{display:flex;justify-content:center;gap:56px;margin:28px 0}
+.cmp div{text-align:center}.cmp p{margin:0;font-size:15px;color:var(--mute)}.cmp b{font-size:24px;font-weight:600;line-height:1.5}
+.bad b{color:var(--bad)}.good b{color:var(--good)}
 .cta{text-align:center;margin:0}.cta span{display:block;color:var(--mute);margin-top:10px;font-size:15px}
-.btn{display:inline-block;background:var(--blue);color:#fff;font-size:21px;font-weight:600;text-decoration:none;padding:14px 38px;border-radius:12px}
+.btn{display:inline-block;background:var(--blue);color:#fff;font-size:18px;font-weight:600;text-decoration:none;padding:11px 30px;border-radius:12px}
 .btn:hover{filter:brightness(1.08)}a:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 .cta .phone{display:none}@media(pointer:coarse){.cta .phone{display:block;font-weight:600;color:var(--ink)}}
 section{border-top:1px solid var(--line);margin-top:40px;padding-top:24px}
 h2{font-size:25px;margin:0 0 10px}h3{font-size:18px;margin:20px 0 2px}section p{margin:0 0 8px}
-ol{padding-inline-start:26px;margin:0}li{margin:8px 0}
+ol,ul{padding-inline-start:26px;margin:0}li{margin:8px 0}
 .shot{width:100%;height:auto;margin-top:20px}
 a{color:var(--blue)}@media(prefers-color-scheme:dark){a:not(.btn){color:#8fb3ff}}a.btn{color:#fff}
 footer{margin-top:40px;color:var(--mute);font-size:15px}
@@ -48,20 +47,20 @@ footer{margin-top:40px;color:var(--mute);font-size:15px}
 <body>
 <div class="lang"><button type="button" id="l" lang="en">English</button></div>
 <main lang="he" dir="rtl">
-<header><img src="site/icon.png" width="72" height="72" alt=""><div><h1>לוחצים fn/🌐 והשפה לא מתחלפת?</h1><p class="lead">FnFix הוא אפליקציה קטנה וחינמית למק שמתקנת את זה.</p></div></header>
+<header><img src="site/icon.png" width="56" height="56" alt=""><div><h1>לוחצים fn/🌐 והשפה לא מתחלפת?</h1><p class="lead">FnFix היא אפליקציה קטנה וחינמית למק שמתקנת את זה.</p></div></header>
 <div class="cmp"><div class="bad"><p>בלי FnFix</p><b dir="ltr">akuo</b></div><div class="good"><p>עם FnFix</p><b>שלום</b></div></div>
 <p class="cta"><a class="btn" href="https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest/download/FnFix.dmg">הורדת FnFix</a><span>חינם · לכל מק עם macOS 14 ומעלה</span><span class="phone">קוראים בטלפון? פתחו את הדף הזה במק.</span></p>
-<section><h2>התקנה</h2><ol><li>פותחים את הקובץ שירד.</li><li>גוררים את <b>FnFix</b> אל <b>Applications</b>.</li><li>לוחצים פעמיים על <b>Open FnFix</b> באותו חלון. מופיעה אזהרה: לוחצים <b>סיום</b>.</li><li>לוחצים פעמיים על <b>Privacy &amp; Security</b> באותו חלון, גוללים למטה ולוחצים <b>פתח בכל זאת</b>.</li><li>נפתח חלון הגדרה קצר. עוקבים אחריו עד שכתוב <b>FnFix מוכן</b>.</li></ol><img class="shot" src="site/install.png" width="640" height="528" loading="lazy" alt="חלון ההתקנה של FnFix עם שלושת השלבים"></section>
+<section><h2>התקנה</h2><ol><li>פותחים את הקובץ שירד.</li><li>גוררים את <b>FnFix</b> אל <b>Applications</b>.</li><li>לוחצים פעמיים על <b>Open FnFix</b> באותו חלון. מופיעה אזהרה: לוחצים <b>סיום</b>.</li><li>לוחצים פעמיים על <b>Privacy &amp; Security</b> באותו חלון, גוללים למטה ולוחצים <b>פתח בכל זאת</b>.</li><li>נפתח חלון הגדרה קצר. עוקבים אחריו עד המסך האחרון.</li></ol><img class="shot" src="site/install.png" width="640" height="528" loading="lazy" alt="חלון ההתקנה של FnFix עם שלושת השלבים"></section>
 <section><h2>עדכון</h2><p>מספר הגרסה שלכם מופיע בתפריט של FnFix: הגלובוס עם הווי בשורת התפריטים למעלה. <span class="ver" hidden>הגרסה האחרונה היא <b class="v"></b>.</span></p><ol><li>מורידים את הקובץ מהכפתור למעלה.</li><li>לוחצים על הגלובוס עם הווי ואז על <b>כיבוי FnFix</b> (בגרסאות ישנות: <b>Quit FnFix</b>).</li><li>פותחים את הקובץ שירד עכשיו, גוררים את <b>FnFix</b> אל <b>Applications</b> ובוחרים <b>החלף</b>.</li><li>לוחצים פעמיים על <b>Open FnFix</b> באותו חלון. אם מופיעה אזהרה, מאשרים אותה כמו בשלבים 3 ו־4 של ההתקנה.</li></ol><p>מגרסה 0.3 ומעלה אין צורך לאשר שוב הרשאות.</p></section>
-<section><h2>שאלות נפוצות</h2><h3>למה המק מציג אזהרה?</h3><p>אפל לא בדקה את FnFix, ולכן המק מבקש מכם לאשר אותו פעם אחת. הקוד פתוח, וכל אחד יכול לקרוא אותו.</p><h3>FnFix רואה מה אני כותב?</h3><p>הוא רואה את הלחיצות, כי בלי זה אי אפשר לתקן את השפה. הוא לא שומר את מה שכותבים ולא מתחבר לאינטרנט. <a href="https://github.com/ItayLichtenstein/globe-key-language-fix/blob/main/SECURITY.md">פרטים טכניים</a></p><h3>משהו לא עובד?</h3><p>לוחצים על הגלובוס עם הווי, ואז <b>עזרה</b> ו־<b>משהו לא עובד? העתקת דוח</b>. הדוח כולל רק מספרים, ואפשר להדביק אותו בהודעה למי ששלח לכם את FnFix.</p></section>
+<section><h2>שאלות נפוצות</h2><h3>למה המק מציג אזהרה?</h3><p>המק מציג אותה על כל אפליקציה שלא עברה בדיקה של אפל. הבדיקה הזאת עולה כסף, ו־FnFix היא פרויקט חינמי, ולכן היא לא נשלחה לבדיקה. האזהרה לא אומרת שנמצא בה משהו מסוכן.</p><h3>אז איך אפשר לדעת שהיא בטוחה?</h3><ul><li><b>היא לא יכולה לשלוח את מה שכותבים.</b> אין לה הרשאה להתחבר לאינטרנט, והמק עצמו חוסם אותה.</li><li><b>היא לא שומרת את מה שכותבים.</b> היא רואה את הלחיצות כדי לתקן את השפה, ומיד מעבירה אותן הלאה. היא שומרת רק הגדרות ומספרים, כמו כמה החלפות שפה היא תיקנה.</li><li><b>אין בה סודות.</b> כל מה שהיא עושה כתוב בקוד שלה, והקוד גלוי לכולם באתר GitHub. אם היה בה משהו חשוד, כל מי שמבין בתכנות היה יכול לראות אותו.</li></ul><h3>איך בודקים את זה לבד?</h3><ul><li><b>בלחיצה אחת:</b> בכל שינוי בקוד, בדיקה אוטומטית ב־GitHub מחפשת בו חיבור לאינטרנט או שמירה של קבצים. <a href="https://github.com/ItayLichtenstein/globe-key-language-fix/actions/workflows/safety.yml">לתוצאות הבדיקה</a>. סימן ירוק אומר שלא נמצא כלום.</li><li><b>בעזרת AI:</b> שלחו ל־ChatGPT או ל־Claude את <a href="https://github.com/ItayLichtenstein/globe-key-language-fix">הקישור לקוד</a>, ושאלו: "האם האפליקציה הזאת שומרת או שולחת את מה שאני מקליד?"</li></ul><h3>משהו לא עובד?</h3><p>לוחצים על הגלובוס עם הווי, ואז <b>עזרה</b> ו־<b>משהו לא עובד? העתקת דוח</b>. הדוח כולל רק מספרים, ואפשר להדביק אותו בהודעה למי ששלח לכם את FnFix.</p></section>
 <footer><a href="https://github.com/ItayLichtenstein/globe-key-language-fix">הקוד ב־GitHub</a> · <a href="https://github.com/ItayLichtenstein/globe-key-language-fix/issues">דיווח על בעיה</a></footer></main>
 <main lang="en" dir="ltr">
-<header><img src="site/icon.png" width="72" height="72" alt=""><div><h1>Press fn/🌐 and the language doesn't change?</h1><p class="lead">FnFix is a small, free Mac app that fixes it.</p></div></header>
+<header><img src="site/icon.png" width="56" height="56" alt=""><div><h1>Press fn/🌐 and the language doesn't change?</h1><p class="lead">FnFix is a small, free Mac app that fixes it.</p></div></header>
 <div class="cmp"><div class="bad"><p>Without FnFix</p><b dir="ltr">akuo</b></div><div class="good"><p>With FnFix</p><b>שלום</b></div></div>
 <p class="cta"><a class="btn" href="https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest/download/FnFix.dmg">Download FnFix</a><span>Free · any Mac with macOS 14 or later</span><span class="phone">Reading on a phone? Open this page on your Mac.</span></p>
 <section><h2>Install</h2><ol><li>Open the downloaded file.</li><li>Drag <b>FnFix</b> to <b>Applications</b>.</li><li>Double-click <b>Open FnFix</b> in the same window. A warning appears: click <b>Done</b>.</li><li>Double-click <b>Privacy &amp; Security</b> in the same window, scroll down and click <b>Open Anyway</b>.</li><li>A short setup opens. Follow it until it says <b>FnFix is ready</b>.</li></ol><img class="shot" src="site/install.png" width="640" height="528" loading="lazy" alt="The FnFix install window with its three steps"></section>
 <section><h2>Update</h2><p>Your version is shown in FnFix's menu: the globe with a check mark in the menu bar. <span class="ver" hidden>The latest version is <b class="v"></b>.</span></p><ol><li>Download the file with the button above.</li><li>Click the globe with the check mark, then <b>Turn off FnFix</b> (older versions: <b>Quit FnFix</b>).</li><li>Open the file you just downloaded, drag <b>FnFix</b> to <b>Applications</b> and click <b>Replace</b>.</li><li>Double-click <b>Open FnFix</b> in the same window. If a warning appears, approve it as in install steps 3 and 4.</li></ol><p>From version 0.3 on, you don't need to grant permissions again.</p></section>
-<section><h2>Common questions</h2><h3>Why does macOS show a warning?</h3><p>Apple has not checked FnFix, so macOS asks you to approve it once. The code is open for anyone to read.</p><h3>Does FnFix see what I type?</h3><p>It sees the key presses, because it can't fix the language without them. It never saves what you type and never connects to the internet. <a href="https://github.com/ItayLichtenstein/globe-key-language-fix/blob/main/SECURITY.md">Technical details</a></p><h3>Something wrong?</h3><p>Click the globe with the check mark, then <b>Help</b> and <b>Something wrong? Copy report</b>. The report contains only counts, and you can paste it to whoever sent you FnFix.</p></section>
+<section><h2>Common questions</h2><h3>Why does macOS show a warning?</h3><p>macOS shows it for every app that hasn't been through Apple's check. That check costs money and FnFix is a free project, so it wasn't submitted. The warning doesn't mean that anything dangerous was found.</p><h3>So how do I know it's safe?</h3><ul><li><b>It can't send what you type.</b> It has no permission to connect to the internet, and macOS itself blocks it.</li><li><b>It doesn't save what you type.</b> It sees key presses to fix the language and passes them straight on. It saves only settings and counts, such as how many switches it fixed.</li><li><b>It has no secrets.</b> Everything it does is written in its code, which anyone can see on GitHub. If it did something suspicious, anyone who programs could spot it.</li></ul><h3>How can I check for myself?</h3><ul><li><b>In one click:</b> on every change to the code, an automatic check on GitHub looks for internet connections and saved files. <a href="https://github.com/ItayLichtenstein/globe-key-language-fix/actions/workflows/safety.yml">See the results</a>. A green mark means none were found.</li><li><b>With AI:</b> send ChatGPT or Claude <a href="https://github.com/ItayLichtenstein/globe-key-language-fix">the link to the code</a> and ask: "Does this app save or send what I type?"</li></ul><h3>Something wrong?</h3><p>Click the globe with the check mark, then <b>Help</b> and <b>Something wrong? Copy report</b>. The report contains only counts, and you can paste it to whoever sent you FnFix.</p></section>
 <footer><a href="https://github.com/ItayLichtenstein/globe-key-language-fix">Code on GitHub</a> · <a href="https://github.com/ItayLichtenstein/globe-key-language-fix/issues">Report a problem</a></footer></main>
 <script>
 const r=document.documentElement,b=document.getElementById("l");

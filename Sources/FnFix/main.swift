@@ -170,12 +170,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let menu = makeMenu()
         if switcher.isRunning {
-            add(t("FnFix פועל", "FnFix is on"), nil, to: menu)
+            add(t("FnFix פועלת", "FnFix is on"), nil, to: menu)
             let fixed = switcher.counts.rescued + switcher.counts.backups
             if fixed == 1 {
-                add(t("תיקן החלפת שפה אחת", "Fixed 1 language switch"), nil, to: menu)
+                add(t("תיקנה החלפת שפה אחת", "Fixed 1 language switch"), nil, to: menu)
             } else if fixed > 1 {
-                add(t("תיקן \(fixed) החלפות שפה", "Fixed \(fixed) language switches"), nil, to: menu)
+                add(t("תיקנה \(fixed) החלפות שפה", "Fixed \(fixed) language switches"), nil, to: menu)
             }
         } else {
             add(t("ההתקנה לא הושלמה", "Setup is not finished"), nil, to: menu)
@@ -191,7 +191,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             add(t("איך משתמשים", "How to use FnFix"), #selector(showSetup), to: help)
         }
         add(t("משהו לא עובד? העתקת דוח", "Something wrong? Copy report"), #selector(copyReport), to: help)
-        help.items.last?.toolTip = t("מעתיק מספרים בלבד, בלי מקשים ובלי טקסט. אפשר להדביק ולשלוח למי שעוזר לך.",
+        help.items.last?.toolTip = t("העתקה של מספרים בלבד, בלי מקשים ובלי טקסט. אפשר להדביק ולשלוח למי שעוזר לך.",
                                      "Copies counts only, no keys or text. Paste it to whoever is helping you.")
         help.addItem(.separator())
         // Off (the default): fn + letter switches and types the letter.
@@ -220,7 +220,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func checkForUpdates() {
-        NSWorkspace.shared.open(URL(string: "https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest")!)
+        let language = setup.language == .hebrew ? "he" : "en"
+        NSWorkspace.shared.open(URL(string: "https://itaylichtenstein.github.io/globe-key-language-fix/#\(language)")!)
     }
 
     private static let version =

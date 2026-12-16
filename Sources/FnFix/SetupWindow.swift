@@ -316,7 +316,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
             return "FnFix is in the menu bar at the top (globe with a check mark) and opens with your Mac."
                 + (firstTime ? "\nYou can close the install window and delete FnFix.dmg from Downloads." : "")
         case .hebrew:
-            return "FnFix נמצא בשורת התפריטים למעלה (גלובוס עם וי) ונפתח לבד עם המק."
+            return "FnFix נמצאת בשורת התפריטים למעלה (גלובוס עם וי) ונפתחת לבד עם המק."
                 + (firstTime ? "\nאפשר לסגור את חלון ההתקנה ולמחוק את FnFix.dmg מתיקיית ההורדות." : "")
         }
     }
@@ -334,7 +334,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
                         title: "לאפשר ל-FnFix לראות את מקש ה-fn",
                         body: "לחץ אישור, ואז הדלק את FnFix בהגדרות המערכת.\nאם macOS מבקש לפתוח מחדש את FnFix, לחץ ״סיום ופתיחה מחדש״.",
                         button: "אישור",
-                        help: "FnFix לא ברשימה? הצג אותו ב-Finder וגרור אותו אליה.")
+                        help: "FnFix לא ברשימה? הצג אותה ב-Finder וגרור אותה אליה.")
         case (.accessibility, .english):
             return Text(progress: "Step 2 of 2",
                         title: "Let FnFix type in the new language",
@@ -346,7 +346,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
                         title: "לאפשר ל-FnFix להקליד בשפה החדשה",
                         body: "לחץ אישור, ואז הדלק את FnFix בהגדרות המערכת.",
                         button: "אישור",
-                        help: "FnFix לא ברשימה? הצג אותו ב-Finder וגרור אותו אליה.")
+                        help: "FnFix לא ברשימה? הצג אותה ב-Finder וגרור אותה אליה.")
         case (.restart, .english):
             return Text(progress: "Almost done",
                         title: "Restart FnFix",
@@ -356,7 +356,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         case (.restart, .hebrew):
             return Text(progress: "כמעט סיום",
                         title: "הפעל מחדש את FnFix",
-                        body: "macOS מפעיל את ההרשאות החדשות אחרי ש-FnFix נפתח מחדש.",
+                        body: "macOS מפעיל את ההרשאות החדשות אחרי ש-FnFix נפתחת מחדש.",
                         button: "הפעלה מחדש",
                         help: "")
         case (.done, .english):
@@ -367,7 +367,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
                         help: "")
         case (.done, .hebrew):
             return Text(progress: "סיום",
-                        title: "FnFix מוכן",
+                        title: "FnFix מוכנה",
                         body: "לחץ fn ונסה לכתוב כאן:",
                         button: "סגירה",
                         help: "")

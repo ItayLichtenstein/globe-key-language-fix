@@ -20,9 +20,9 @@ Free · macOS 14 or later, Apple silicon or Intel · [How to install or update](
 
 **[⬇️ להורדת FnFix](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest/download/FnFix.dmg)** · חינם, לכל מק עם macOS 14 ומעלה · [הוראות התקנה ועדכון](https://itaylichtenstein.github.io/globe-key-language-fix/#he)
 
-- **אין מה ללמוד.** לוחצים fn כרגיל. FnFix פועל ברקע ונפתח עם המק.
-- **פרטי.** FnFix לא מתחבר לאינטרנט ולא שומר את מה שכותבים.
-- **למה המק מציג אזהרה?** אפל לא בדקה את FnFix, ולכן המק מבקש אישור בהתקנה. הקוד פתוח, וכל אחד יכול לקרוא אותו.
+- **אין מה ללמוד.** לוחצים fn כרגיל. FnFix פועלת ברקע ונפתחת עם המק.
+- **פרטית.** FnFix לא מתחברת לאינטרנט ולא שומרת את מה שכותבים. [איך אפשר לוודא?](https://itaylichtenstein.github.io/globe-key-language-fix/#he)
+- **למה המק מציג אזהרה?** המק מציג אותה על אפליקציות שלא עברו בדיקה של אפל. היא לא אומרת שנמצא משהו מסוכן.
 
 </div>
 

@@ -1,0 +1,22 @@
+name: Safety checks
+
+# Reads FnFix's source code and fails if it contains code that connects to the
+# internet, code that writes files, or any third-party code. The download page
+# links here, so the result is easy for anyone to see.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  safety:
+    name: No internet, no files, no outside code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the source code
+        run: scripts/security-check.sh --source-only
