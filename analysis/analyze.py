@@ -27,11 +27,14 @@ OPTIONAL = ("frontApp", "holdMs", "msSinceLastKey", "msSincePreviousFn", "firstK
             "msToFirstKeyDuringFn", "switchMsFromDown", "switchMsFromUp")
 # A switch slower than this counts as "late".
 LATE_MS = 150
+LOAD_TEST_APP = "local.globe-key-language-fix.FnFixLoadTest"
 
 
 def load(path):
     with open(path, encoding="utf-8") as f:
         records = [json.loads(line) for line in f if line.strip()]
+    # Presses made by the load test are not real use.
+    records = [r for r in records if r.get("frontApp") != LOAD_TEST_APP]
     for r in records:
         if r.get("type") == "fn":
             for key in OPTIONAL:
