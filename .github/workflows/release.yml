@@ -24,7 +24,9 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-latest
+    # The app is built for both processors on any runner. Intel runners are
+    # used because the arm64 ones were often out of capacity.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
         with:

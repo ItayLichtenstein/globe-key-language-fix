@@ -51,8 +51,9 @@
 4. **Double-click Privacy & Security** in the same window, scroll down and click **Open Anyway**.
 5. **A short setup opens.** Follow it until it says **FnFix is ready**, and try typing in the box.
 
-### New in 0.3.3
+### New in 0.3.4
 
+- Works on Intel Macs too, with the same download.
 - A simpler menu, in English or Hebrew, with a Help section. The last setup step has a box to try fn in.
 - Type right after tapping fn: the letters wait for the language to change, so they come out in the right one. If macOS does not switch within half a second, FnFix does.
 

@@ -6,7 +6,7 @@ You press fn to change language, start typing, and the text still comes out in t
 
 ### [⬇️ Download FnFix](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest/download/FnFix.dmg)
 
-Free · macOS 14 or later · [How to install or update](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest)
+Free · macOS 14 or later, Apple silicon or Intel · [How to install or update](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest)
 
 - **Nothing to learn.** Press fn as usual. FnFix runs quietly in the menu bar and opens with your Mac.
 - **Private.** FnFix never connects to the internet and never saves what you type. [How to check that](SECURITY.md)
@@ -18,7 +18,7 @@ Free · macOS 14 or later · [How to install or update](https://github.com/ItayL
 
 לוחצים fn כדי להחליף שפה, מתחילים לכתוב, והטקסט עדיין יוצא בשפה הלא נכונה? FnFix היא אפליקציה קטנה וחינמית למק שמתקנת את זה.
 
-**[⬇️ להורדת FnFix](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest/download/FnFix.dmg)** · [הוראות התקנה ועדכון](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest)
+**[⬇️ להורדת FnFix](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest/download/FnFix.dmg)** · חינם, לכל מק עם macOS 14 ומעלה · [הוראות התקנה ועדכון](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest)
 
 - **אין מה ללמוד.** לוחצים fn כרגיל. FnFix פועל ברקע ונפתח עם המק.
 - **פרטי.** FnFix לא מתחבר לאינטרנט ולא שומר את מה שכותבים.

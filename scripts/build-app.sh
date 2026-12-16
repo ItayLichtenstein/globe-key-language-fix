@@ -10,12 +10,17 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 NAME="${1:-GlobeMeter}"
-swift build -c release --product "$NAME"
+# One app for both Apple silicon and Intel Macs: build each, then join them.
+BINS=()
+for ARCH in arm64 x86_64; do
+    swift build -c release --product "$NAME" --arch "$ARCH"
+    BINS+=("$(swift build -c release --product "$NAME" --arch "$ARCH" --show-bin-path)/$NAME")
+done
 
 APP="build/$NAME.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
-cp .build/release/"$NAME" "$APP/Contents/MacOS/"
+lipo -create "${BINS[@]}" -output "$APP/Contents/MacOS/$NAME"
 cp "Resources/$NAME/Info.plist" "$APP/Contents/"
 if [ -f "build/art/$NAME.icns" ]; then
     mkdir -p "$APP/Contents/Resources"

@@ -37,11 +37,13 @@ for app in GlobeMeter FnFix; do
     [[ "$info" == *"flags="*"runtime"* ]] || fail "$app: hardened runtime off"
     pass "$app: hardened runtime on"
 
-    libs=$(otool -L "$bin" | tail -n +2 | awk '{print $1}')
+    libs=$(otool -arch all -L "$bin" | awk '/^[[:space:]]/ {print $1}')
     if grep -vE "^(/System/Library/|/usr/lib/)" <<<"$libs"; then
         fail "$app links a non-system library"
     fi
     pass "$app: links only system libraries"
+
+    [ "$app" != FnFix ] || lipo "$bin" -verify_arch arm64 x86_64 || fail "FnFix must run on Apple silicon and Intel"
 done
 
 echo "All security checks passed."
