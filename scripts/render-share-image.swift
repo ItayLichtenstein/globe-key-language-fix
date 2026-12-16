@@ -33,7 +33,7 @@ func card(x: CGFloat, label: String, word: String, ink: NSColor, fill: NSColor, 
 color(0xF6F8FC).setFill()
 NSRect(x: 0, y: 0, width: 1200, height: 630).fill()
 icon.draw(in: NSRect(x: 945, y: 630 - 60 - 170, width: 170, height: 170))
-text("לוחצים fn והשפה לא מתחלפת?", x: 500, y: 112, size: 58, weight: .bold, color(0x1B1F27))
+text("לוחצים fn/🌐 והשפה לא מתחלפת?", x: 500, y: 112, size: 53, weight: .bold, color(0x1B1F27))
 text("FnFix מתקן את זה. חינם, למק.", x: 500, y: 196, size: 42, weight: .regular, color(0x4A5365))
 // Read right to left: the problem first, then the fix.
 card(x: 675, label: "בלי FnFix", word: "akuo", ink: color(0xA32D24), fill: color(0xFFF0EE), edge: color(0xF0B4AD))

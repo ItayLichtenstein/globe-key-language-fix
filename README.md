@@ -1,6 +1,6 @@
 # FnFix: a fix for the fn (🌐) language key on Mac
 
-You press fn to change language, start typing, and the text still comes out in the wrong language. FnFix is a small, free Mac app that fixes that.
+You press fn/🌐 to change language, start typing, and the text still comes out in the wrong language. FnFix is a small, free Mac app that fixes that.
 
 ![Without FnFix: fn was ignored and "akuo" was typed. With FnFix: the Hebrew word was typed.](docs/before-after.svg)
 
@@ -16,7 +16,7 @@ Free · macOS 14 or later, Apple silicon or Intel · [How to install or update](
 
 ### בעברית
 
-לוחצים fn כדי להחליף שפה, מתחילים לכתוב, והטקסט עדיין יוצא בשפה הלא נכונה? FnFix היא אפליקציה קטנה וחינמית למק שמתקנת את זה.
+לוחצים fn/🌐 כדי להחליף שפה, מתחילים לכתוב, והטקסט עדיין יוצא בשפה הלא נכונה? FnFix היא אפליקציה קטנה וחינמית למק שמתקנת את זה.
 
 **[⬇️ להורדת FnFix](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest/download/FnFix.dmg)** · חינם, לכל מק עם macOS 14 ומעלה · [הוראות התקנה ועדכון](https://itaylichtenstein.github.io/globe-key-language-fix/#he)
 
