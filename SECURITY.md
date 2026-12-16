@@ -24,7 +24,7 @@ FnFix needs Input Monitoring and Accessibility, because it must hold back and re
 | Keystrokes written to disk | FnFix has no file-writing code. Its sandboxed preferences hold only settings (such as the fn + letter option) and the report's counts. |
 | Keystrokes kept in memory | Key codes are kept only for keys typed while a switch is in flight, and the buffer is emptied when the switch completes (or after one second). After fn is tapped alone, typing is held until macOS switches, for at most half a second before FnFix switches instead. At any other time nothing is buffered. |
 | Keystrokes leaving the machine | No networking code; sandboxed with no network entitlement. |
-| The report | FnFix keeps counts of how fn presses turned out (`SwitchCounts`: switched on time, late, by FnFix, and so on) in its sandboxed preferences. A unit test fails if anything but a number is added. "Copy report" puts them on the clipboard, with the number of keyboard languages and the FnFix and macOS versions, only when you click it. No keys, text or app names. |
+| The report | FnFix keeps counts of how fn presses turned out (`SwitchCounts`: switched on time, late, by FnFix, and so on) in its sandboxed preferences. A unit test fails if anything but a number is added. "Report a problem" opens a Google form in the browser with these counts, the number of keyboard languages and the FnFix and macOS versions in its address, so Google receives them when the form opens. That happens only when the user picks the item. FnFix itself cannot connect. |
 | Altering what you type | Only three changes are possible, all limited to an fn press and the moment after it: a key is delayed and replayed unchanged, the fn flag is removed from a typing key, or an auto-repeat during a switch is dropped. The rules live in `FnSwitchPolicy` and are unit-tested. |
 | Other apps abusing replayed events | Replayed events carry a private marker so FnFix does not process them twice; they are ordinary key events otherwise. |
 | Code injection inheriting the permission | Hardened Runtime, no third-party dependencies, plugins or auto-update. |
@@ -74,4 +74,4 @@ The designated requirement must name `certificate leaf = H"13fb51469a00077a8b8de
 
 ## Reporting
 
-Open a GitHub issue, or a private security advisory for anything sensitive.
+Use the [short form](https://docs.google.com/forms/d/e/1FAIpQLScWWSUUB86P1a4CI8j_UqkxR4S0hHkTkjy2crQNuorQE8jE9Q/viewform), a GitHub issue, or a private security advisory for anything sensitive.

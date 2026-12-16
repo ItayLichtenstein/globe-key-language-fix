@@ -1,4 +1,4 @@
-/// What "Copy Report" shows: how fn presses turned out. Counts only; nothing
+/// What "Report a problem" fills in: how fn presses turned out. Counts only; nothing
 /// here can hold a key, text or an app name, so it is safe to save and share.
 public struct SwitchCounts: Codable, Equatable, Sendable {
     /// A macOS switch slower than this is late (same limit as analysis/analyze.py).

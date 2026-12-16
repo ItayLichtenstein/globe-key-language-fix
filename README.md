@@ -50,7 +50,7 @@ macOS switches the layout when fn is released, but cancels the switch if another
 
 ### Report
 
-**Help → Something wrong? Copy report** in the menu puts a short text on the clipboard: how many fn presses switched on time, late, or only thanks to FnFix. It contains counts only (no keys, text or app names), and nothing is sent: you choose whether to paste it to someone.
+**Help → Report a problem…** opens a short Google form in the browser, with a report already filled in: how many fn presses switched on time, late, or only thanks to FnFix. It contains counts only (no keys, text or app names). FnFix itself has no network access; the browser opens the form, and nothing is opened unless you choose this item. In 0.3.5 and earlier the item is called **Something wrong? Copy report** and copies the same text.
 
 ### Limitations
 

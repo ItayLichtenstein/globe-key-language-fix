@@ -53,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if ProcessInfo.processInfo.environment["FNFIX_REPORT"] != nil {
             print(report())
+            print(problemFormURL()?.absoluteString ?? "")
             exit(0)
         }
         #endif
@@ -191,9 +192,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if switcher.isRunning {
             add(t("איך משתמשים", "How to use FnFix"), #selector(showSetup), to: help)
         }
-        add(t("משהו לא עובד? העתקת דוח", "Something wrong? Copy report"), #selector(copyReport), to: help)
-        help.items.last?.toolTip = t("העתקה של מספרים בלבד, בלי מקשים ובלי טקסט. אפשר להדביק ולשלוח למי שעוזר לך.",
-                                     "Copies counts only, no keys or text. Paste it to whoever is helping you.")
+        add(t("דיווח על בעיה…", "Report a problem…"), #selector(reportProblem), to: help)
+        help.items.last?.toolTip = t("ייפתח בדפדפן טופס קצר של Google, עם מספרים על פעולת FnFix, בלי מקשים ובלי טקסט.",
+                                     "Opens a short Google form in the browser, with counts of how FnFix did. No keys or text.")
         help.addItem(.separator())
         // Off (the default): fn + letter switches and types the letter.
         add(t("לאפשר קיצורי מקלדת של fn + אות", "Allow fn + letter keyboard shortcuts"),
@@ -231,10 +232,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static let version =
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
 
-    /// Puts the counts on the clipboard. Nothing is sent: the user pastes it.
-    @objc private func copyReport() {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(report(), forType: .string)
+    /// Opens the problem form in the browser with the counts filled in. The
+    /// user writes what happened and sends it there.
+    @objc private func reportProblem() {
+        if let url = problemFormURL() { NSWorkspace.shared.open(url) }
+    }
+
+    private func problemFormURL() -> URL? {
+        var form = URLComponents(string: "https://docs.google.com/forms/d/e/1FAIpQLScWWSUUB86P1a4CI8j_UqkxR4S0hHkTkjy2crQNuorQE8jE9Q/viewform")!
+        form.queryItems = [
+            URLQueryItem(name: "usp", value: "pp_url"),
+            URLQueryItem(name: "entry.1352548593", value: report()),
+        ]
+        return form.url
     }
 
     @objc private func toggleLetters() {
