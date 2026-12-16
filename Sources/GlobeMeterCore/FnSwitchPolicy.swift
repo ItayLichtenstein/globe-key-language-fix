@@ -121,6 +121,13 @@ public struct FnSwitchPolicy: Sendable {
         return Decision(disposition: disposition, command: command)
     }
 
+    /// macOS paused the event tap (a slow Mac), so events were lost, possibly fn
+    /// going up. Forget the current press: otherwise the next letter would look
+    /// like fn+letter and switch the language by itself.
+    public mutating func eventsLost() {
+        fnDown = false
+    }
+
     /// The layout requested by the last command is now active.
     public mutating func switchConfirmed() {
         isSwitching = false

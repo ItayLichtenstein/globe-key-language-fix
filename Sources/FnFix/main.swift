@@ -133,6 +133,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
             fn together with another key, rescued by FnFix: \(c.rescued)
             Switches macOS did not confirm in time: \(c.unconfirmed)
+            Times macOS paused FnFix because the Mac was slow: \(c.pausedByMacOS)
             """
     }
 

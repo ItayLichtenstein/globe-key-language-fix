@@ -19,7 +19,7 @@ import Testing
     let fields = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
     #expect(Set(fields.keys) == [
         "macOSOnTime", "macOSLate", "slowestMs", "backups", "lateSwitchesUndone",
-        "pressedAgain", "rescued", "unconfirmed",
+        "pressedAgain", "rescued", "unconfirmed", "pausedByMacOS",
     ])
     #expect(fields.values.allSatisfy { $0 is NSNumber })
 }

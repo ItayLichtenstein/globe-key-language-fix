@@ -127,3 +127,23 @@ private func tappedAlone() -> FnSwitchPolicy {
     #expect(policy.fnReleased() == .switchToNext)
     #expect(policy.isSwitching)
 }
+
+/// On a slow Mac the event tap can be paused and miss fn going up.
+@Test func typingAfterALostFnReleaseDoesNotSwitch() {
+    var policy = FnSwitchPolicy()
+    _ = policy.fnPressed(keyAlreadyDown: false)
+    policy.eventsLost()
+    let letter = policy.key(.letter, isDown: true, isRepeat: false, fnFlag: false)
+    #expect(letter == .init(disposition: .pass, command: nil))
+    // The next press works as usual.
+    _ = policy.fnPressed(keyAlreadyDown: false)
+    _ = policy.fnReleased()
+    #expect(policy.isAwaitingMacOS)
+}
+
+@Test func lostEventsKeepHeldKeysWaiting() {
+    var policy = tappedAlone()
+    _ = policy.key(.letter, isDown: true, isRepeat: false, fnFlag: false)
+    policy.eventsLost()
+    #expect(policy.macOSTimedOut() == .switchToNext)
+}

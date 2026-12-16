@@ -12,7 +12,9 @@ final class Switcher {
     private static let fnKeyCode: UInt16 = 63
     /// Marks events we post ourselves so the tap lets them through.
     nonisolated static let marker: Int64 = 0x676B_6C66
-    private static let confirmTimeoutMs = 200.0
+    /// Usually takes 5-10 ms. The limit is generous because on a slow Mac,
+    /// giving up early would type the held keys in the old language.
+    private static let confirmTimeoutMs = 1000.0
     /// A layout change this soon after fn goes up, not made by us, means
     /// macOS is still switching on fn as well.
     private static let systemSwitchWindowMs = 600.0
@@ -93,6 +95,8 @@ final class Switcher {
         switch type {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
             if let port { CGEvent.tapEnable(tap: port, enable: true) }
+            policy.eventsLost()
+            counts.pausedByMacOS += 1
             return .pass
 
         case .flagsChanged where keyCode == Self.fnKeyCode:

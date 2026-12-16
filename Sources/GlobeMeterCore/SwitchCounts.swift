@@ -20,6 +20,8 @@ public struct SwitchCounts: Codable, Equatable, Sendable {
 
     /// FnFix asked for a layout and macOS did not confirm it in time.
     public var unconfirmed = 0
+    /// macOS paused FnFix's event tap because the Mac was too slow to run it.
+    public var pausedByMacOS = 0
 
     public init() {}
 
