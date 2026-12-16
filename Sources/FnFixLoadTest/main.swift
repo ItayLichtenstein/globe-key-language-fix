@@ -94,6 +94,7 @@ final class Tester: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let original = Layout.currentID()
             var load: Process?
             do {
+                try await checkPasswordField()
                 guard Layout.all().compactMap(Layout.word(in:)).count >= 2 else { throw TestError.needsTwoLanguages }
                 for app in apps {
                     try await launch(app)
@@ -117,6 +118,46 @@ final class Tester: NSObject, NSApplicationDelegate, NSWindowDelegate {
             Layout.select(original)
             button.isEnabled = true
         }
+    }
+
+    // MARK: - Password fields
+
+    private var keysSeen = 0
+
+    /// Confirms the claim in SECURITY.md: a tap like FnFix's gets the keys typed
+    /// in an ordinary field, and none of those typed in a password field.
+    private func checkPasswordField() async throws {
+        let tap = CGEvent.tapCreate(
+            tap: .cgSessionEventTap, place: .headInsertEventTap, options: .listenOnly,
+            eventsOfInterest: CGEventMask(1 << CGEventType.keyDown.rawValue),
+            callback: { _, _, event, refcon in
+                let tester = Unmanaged<Tester>.fromOpaque(refcon!).takeUnretainedValue()
+                MainActor.assumeIsolated { tester.keysSeen += 1 }
+                return Unmanaged.passUnretained(event)
+            },
+            userInfo: Unmanaged.passUnretained(self).toOpaque())
+        guard let tap else { print("RESULT password field | not checked: no tap"); return }
+        let source = CFMachPortCreateRunLoopSource(nil, tap, 0)
+        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        defer {
+            CFMachPortInvalidate(tap)
+            text.string = ""
+        }
+        let field = NSSecureTextField(frame: NSRect(x: 24, y: 70, width: 200, height: 26))
+        window.contentView?.addSubview(field)
+        defer { field.removeFromSuperview() }
+
+        var seen: [Int] = []
+        for target in [text, field] as [NSView] {
+            window.makeFirstResponder(target)
+            try await Keyboard.pause(400)
+            keysSeen = 0
+            try await Keyboard.type(Keyboard.word)
+            try await Keyboard.pause(400)
+            seen.append(keysSeen)
+        }
+        window.makeFirstResponder(text)
+        print("RESULT password field | typed \(field.stringValue.count) characters, the tap saw \(seen[1]) (ordinary field: \(seen[0]))")
     }
 
     // MARK: - FnFix

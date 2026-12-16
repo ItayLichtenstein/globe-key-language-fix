@@ -9,7 +9,7 @@ You press fn/🌐 to change language, start typing, and the text still comes out
 Free · macOS 14 or later, Apple silicon or Intel · [How to install or update](https://itaylichtenstein.github.io/globe-key-language-fix/#en)
 
 - **Nothing to learn.** Press fn as usual. FnFix runs quietly in the menu bar and opens with your Mac.
-- **Private.** FnFix never connects to the internet and never saves what you type. [How to check that](SECURITY.md)
+- **Private.** FnFix never connects to the internet and never saves what you type. It can't see what you type in password fields: macOS hides it. [How to check that](SECURITY.md)
 - **Why does macOS warn about it?** FnFix is not checked by Apple, so macOS asks you to approve it when you install it. The code is open for anyone to read.
 
 <div dir="rtl">
@@ -21,7 +21,7 @@ Free · macOS 14 or later, Apple silicon or Intel · [How to install or update](
 **[⬇️ להורדת FnFix](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest/download/FnFix.dmg)** · חינם, לכל מק עם macOS 14 ומעלה · [הוראות התקנה ועדכון](https://itaylichtenstein.github.io/globe-key-language-fix/#he)
 
 - **אין מה ללמוד.** לוחצים fn כרגיל. FnFix פועלת ברקע ונפתחת עם המק.
-- **פרטית.** FnFix לא מתחברת לאינטרנט ולא שומרת את מה שכותבים. [איך אפשר לוודא?](https://itaylichtenstein.github.io/globe-key-language-fix/#he)
+- **פרטית.** FnFix לא מתחברת לאינטרנט ולא שומרת את מה שכותבים. היא גם לא רואה מה כותבים בשדות סיסמה, כי המק מסתיר את זה. [איך אפשר לוודא?](https://itaylichtenstein.github.io/globe-key-language-fix/#he)
 - **למה המק מציג אזהרה?** המק מציג אותה על אפליקציות שלא עברו בדיקה של אפל. היא לא אומרת שנמצא משהו מסוכן.
 
 </div>

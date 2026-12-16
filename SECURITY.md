@@ -12,7 +12,7 @@ GlobeMeter needs Input Monitoring and only observes.
 | Keystrokes leaving the machine | No networking code. The app is sandboxed with no network entitlement, so the OS blocks network access. |
 | Modifying or injecting input | The event tap is created with `.listenOnly`; it cannot alter, block or post events. |
 | Code injection inheriting the permission | Hardened Runtime with library validation; no third-party dependencies, plugins or auto-update. |
-| Passwords | In secure text fields macOS enables Secure Input and withholds key events from taps. |
+| Passwords | In secure text fields macOS enables Secure Input and withholds key events from taps. This covers password fields only: a password typed into an ordinary text field, or one shown with "show password", is typed like any other text. |
 | Data at rest | Records stay in the app's sandbox container. They contain timings, counts, input source IDs and the frontmost app's bundle ID. |
 
 ## FnFix threat model
@@ -28,7 +28,7 @@ FnFix needs Input Monitoring and Accessibility, because it must hold back and re
 | Altering what you type | Only three changes are possible, all limited to an fn press and the moment after it: a key is delayed and replayed unchanged, the fn flag is removed from a typing key, or an auto-repeat during a switch is dropped. The rules live in `FnSwitchPolicy` and are unit-tested. |
 | Other apps abusing replayed events | Replayed events carry a private marker so FnFix does not process them twice; they are ordinary key events otherwise. |
 | Code injection inheriting the permission | Hardened Runtime, no third-party dependencies, plugins or auto-update. |
-| Passwords | In secure text fields macOS enables Secure Input and withholds key events from taps. |
+| Passwords | In secure text fields macOS enables Secure Input and withholds key events from taps. This covers password fields only: a password typed into an ordinary text field, or one shown with "show password", is typed like any other text. |
 
 ## Out of scope
 
