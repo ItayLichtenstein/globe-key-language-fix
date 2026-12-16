@@ -41,8 +41,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         #if DEBUG
         if let lang = ProcessInfo.processInfo.environment["FNFIX_SNAPSHOT"] {
-            setup.snapshotDone = ProcessInfo.processInfo.environment["FNFIX_STEP"] == "done"
-            print(setup.snapshotBase64(hebrew: lang == "he") ?? "")
+            let step = ProcessInfo.processInfo.environment["FNFIX_STEP"]
+            setup.snapshotDone = step == "done" || step == "howto"
+            print(setup.snapshotBase64(hebrew: lang == "he", howTo: step == "howto") ?? "")
             for entry in buildMenu().items {
                 print("#", entry.isSeparatorItem ? "---" : entry.title, entry.state == .on ? "[on]" : "")
                 for sub in entry.submenu?.items ?? [] {
@@ -59,6 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
         UserDefaults.standard.register(defaults: [Self.lettersKey: true])
         switcher.typesLettersInNewLanguage = UserDefaults.standard.bool(forKey: Self.lettersKey)
+        setup.lettersSwitch = { [weak self] in self?.switcher.typesLettersInNewLanguage ?? true }
         setup.onLanguageChange = { [weak self] in self?.refresh() }
         loadCounts()
         switcher.onChange = { [weak self] in self?.switcherChanged() }
@@ -190,7 +192,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let help = makeMenu()
         if switcher.isRunning {
-            add(t("איך משתמשים", "How to use FnFix"), #selector(showSetup), to: help)
+            add(t("איך משתמשים", "How to use FnFix"), #selector(showHowTo), to: help)
         }
         add(t("דיווח על בעיה…", "Report a problem…"), #selector(reportProblem), to: help)
         help.items.last?.toolTip = t("ייפתח בדפדפן טופס קצר של Google, עם מספרים על פעולת FnFix, בלי מקשים ובלי טקסט.",
@@ -201,7 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             #selector(toggleLetters), to: help, on: !switcher.typesLettersInNewLanguage)
         help.items.last?.toolTip = t("למשל fn+N לפתיחת מרכז העדכונים. כשזה כבוי, fn + אות מחליף שפה ומקליד את האות.",
                                      "For example fn+N for Notification Center. When off, fn + letter switches the language and types the letter.")
-        add(he ? "Switch to English" : "מעבר לעברית", #selector(switchLanguage), to: help)
+        add(he ? "Show this menu in English" : "הצגת התפריט הזה בעברית", #selector(switchLanguage), to: help)
         let helpItem = NSMenuItem(title: t("עזרה", "Help"), action: nil, keyEquivalent: "")
         helpItem.submenu = help
         menu.addItem(helpItem)
@@ -259,10 +261,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         refresh()
     }
 
+    @objc private func showSetup() { setup.show() }
 
-    @objc private func showSetup() {
-        setup.show()
-    }
+    @objc private func showHowTo() { setup.show(howTo: true) }
 }
 
 let app = NSApplication.shared

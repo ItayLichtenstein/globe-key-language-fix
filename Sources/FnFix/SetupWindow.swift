@@ -8,6 +8,11 @@ import AppKit
 final class SetupWindow: NSObject, NSWindowDelegate {
     enum Step: Int {
         case inputMonitoring, accessibility, restart, done
+        /// Opened from the menu once FnFix works: explains how to use it.
+        case howTo
+
+        /// Has the field for trying fn.
+        var canTry: Bool { self == .done || self == .howTo }
     }
 
     enum Language: String {
@@ -37,6 +42,9 @@ final class SetupWindow: NSObject, NSWindowDelegate {
     private let note = NSTextField(wrappingLabelWithString: "")
     private var header: NSView?
     var onLanguageChange: (() -> Void)?
+    private var showsHowTo = false
+    /// Whether fn + letter switches the language (it can be turned off).
+    var lettersSwitch: () -> Bool = { true }
     #if DEBUG
     var snapshotDone = false
     #endif
@@ -63,7 +71,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
 
     var currentStep: Step {
         #if DEBUG
-        if snapshotDone { return .done }
+        if snapshotDone { return showsHowTo ? .howTo : .done }
         #endif
         if !CGPreflightListenEventAccess() { return .inputMonitoring }
         // The Accessibility switch is what the user turns on; either check
@@ -71,15 +79,16 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         if !(CGPreflightPostEventAccess() || AXIsProcessTrusted()) { return .accessibility }
         // Both granted, but macOS sometimes applies them only after a restart.
         if !isRunning() { return .restart }
-        return .done
+        return showsHowTo ? .howTo : .done
     }
 
-    func show() {
+    func show(howTo: Bool = false) {
+        showsHowTo = howTo
         if window == nil { build() }
         render(step: currentStep)
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
-        if shownStep == .done { window?.makeFirstResponder(tryField) }
+        if shownStep?.canTry == true { window?.makeFirstResponder(tryField) }
         if timer == nil {
             timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
                 MainActor.assumeIsolated { self.tick() }
@@ -100,7 +109,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         let step = currentStep
         if step != shownStep {
             render(step: step)
-            if step == .done { window?.makeFirstResponder(tryField) }
+            if step.canTry { window?.makeFirstResponder(tryField) }
         }
     }
 
@@ -193,18 +202,20 @@ final class SetupWindow: NSObject, NSWindowDelegate {
     private func render(step: Step) {
         shownStep = step
         guard window != nil else { return }
-        let text = Self.text(step, language)
+        let text = step == .howTo ? Self.howTo(language, letters: lettersSwitch()) : Self.text(step, language)
         languagePicker.selectedSegment = language == .hebrew ? 1 : 0
         progress.stringValue = text.progress
         titleLabel.stringValue = text.title
         bodyLabel.stringValue = text.body
         button.title = text.button
         helpLink.isHidden = text.help.isEmpty
-        tryField.isHidden = step != .done
-        note.isHidden = step != .done
-        note.stringValue = Self.note(language, firstTime: !UserDefaults.standard.bool(forKey: Self.completedKey))
+        tryField.isHidden = !step.canTry
+        note.isHidden = !step.canTry
+        note.stringValue = step == .howTo
+            ? Self.howToNote(language)
+            : Self.note(language, firstTime: !UserDefaults.standard.bool(forKey: Self.completedKey))
         // On the last step Return belongs to the text being tried, not the button.
-        button.keyEquivalent = step == .done ? "" : "\r"
+        button.keyEquivalent = step.canTry ? "" : "\r"
 
         let rtl = language == .hebrew
         let alignment: NSTextAlignment = rtl ? .right : .left
@@ -243,8 +254,8 @@ final class SetupWindow: NSObject, NSWindowDelegate {
 
     #if DEBUG
     /// Debug builds only: prints a PNG of the window as base64, for layout checks.
-    func snapshotBase64(hebrew: Bool) -> String? {
-        show()
+    func snapshotBase64(hebrew: Bool, howTo: Bool) -> String? {
+        show(howTo: howTo)
         window?.appearance = NSAppearance(named: .aqua)
         language = hebrew ? .hebrew : .english
         guard let view = window?.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds)
@@ -282,7 +293,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
             }
         case .restart:
             Self.relaunch()
-        case .done:
+        case .done, .howTo:
             window?.close()
         }
     }
@@ -321,6 +332,38 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         }
     }
 
+    private static func howTo(_ lang: Language, letters: Bool) -> Text {
+        switch lang {
+        case .english:
+            return Text(progress: "Help",
+                        title: "How to use FnFix",
+                        body: "1. Press fn/🌐 once, as you always do.\n"
+                            + "2. Start typing right away. No need to wait or press again.\n"
+                            + "3. If your Mac is slow, the letters wait a moment and then appear in the right language.\n\n"
+                            + (letters ? "Tip: you can also hold fn and press a letter. The language changes, and the letter is typed in the new language.\n\n" : "")
+                            + "Try it here:",
+                        button: "Close",
+                        help: "")
+        case .hebrew:
+            return Text(progress: "עזרה",
+                        title: "איך משתמשים ב-FnFix",
+                        body: "1. לוחצים על fn/🌐 פעם אחת, כמו תמיד.\n"
+                            + "2. מתחילים לכתוב מיד. אין צורך לחכות או ללחוץ שוב.\n"
+                            + "3. אם המק איטי, האותיות יחכו רגע ואז יופיעו בשפה הנכונה.\n\n"
+                            + (letters ? "טיפ: אפשר גם להחזיק fn וללחוץ על אות. השפה תתחלף, והאות תיכתב בשפה החדשה.\n\n" : "")
+                            + "נסו כאן:",
+                        button: "סגירה",
+                        help: "")
+        }
+    }
+
+    private static func howToNote(_ lang: Language) -> String {
+        switch lang {
+        case .english: "To update FnFix, report a problem or turn it off, click the globe with the check mark at the top of the screen."
+        case .hebrew: "לעדכון, לדיווח על בעיה או לכיבוי: לוחצים על הגלובוס עם הווי בשורת התפריטים למעלה."
+        }
+    }
+
     private static func text(_ step: Step, _ lang: Language) -> Text {
         switch (step, lang) {
         case (.inputMonitoring, .english):
@@ -332,9 +375,9 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         case (.inputMonitoring, .hebrew):
             return Text(progress: "שלב 1 מתוך 2",
                         title: "לאפשר ל-FnFix לראות את מקש ה-fn",
-                        body: "לחץ אישור, ואז הדלק את FnFix בהגדרות המערכת.\nאם macOS מבקש לפתוח מחדש את FnFix, לחץ ״סיום ופתיחה מחדש״.",
+                        body: "לחצו על ״אישור״, ואז הדליקו את FnFix בהגדרות המערכת.\nאם macOS מבקש לפתוח מחדש את FnFix, לחצו על ״סיום ופתיחה מחדש״.",
                         button: "אישור",
-                        help: "FnFix לא ברשימה? הצג אותה ב-Finder וגרור אותה אליה.")
+                        help: "FnFix לא ברשימה? הציגו אותה ב-Finder וגררו אותה אליה.")
         case (.accessibility, .english):
             return Text(progress: "Step 2 of 2",
                         title: "Let FnFix type in the new language",
@@ -344,9 +387,9 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         case (.accessibility, .hebrew):
             return Text(progress: "שלב 2 מתוך 2",
                         title: "לאפשר ל-FnFix להקליד בשפה החדשה",
-                        body: "לחץ אישור, ואז הדלק את FnFix בהגדרות המערכת.",
+                        body: "לחצו על ״אישור״, ואז הדליקו את FnFix בהגדרות המערכת.",
                         button: "אישור",
-                        help: "FnFix לא ברשימה? הצג אותה ב-Finder וגרור אותה אליה.")
+                        help: "FnFix לא ברשימה? הציגו אותה ב-Finder וגררו אותה אליה.")
         case (.restart, .english):
             return Text(progress: "Almost done",
                         title: "Restart FnFix",
@@ -355,20 +398,20 @@ final class SetupWindow: NSObject, NSWindowDelegate {
                         help: "")
         case (.restart, .hebrew):
             return Text(progress: "כמעט סיום",
-                        title: "הפעל מחדש את FnFix",
+                        title: "הפעילו מחדש את FnFix",
                         body: "macOS מפעיל את ההרשאות החדשות אחרי ש-FnFix נפתחת מחדש.",
                         button: "הפעלה מחדש",
                         help: "")
-        case (.done, .english):
+        case (.done, .english), (.howTo, .english):
             return Text(progress: "Done",
                         title: "FnFix is ready",
                         body: "Press fn and try typing here:",
                         button: "Close",
                         help: "")
-        case (.done, .hebrew):
+        case (.done, .hebrew), (.howTo, .hebrew):
             return Text(progress: "סיום",
                         title: "FnFix מוכנה",
-                        body: "לחץ fn ונסה לכתוב כאן:",
+                        body: "לחצו fn ונסו לכתוב כאן:",
                         button: "סגירה",
                         help: "")
         }
