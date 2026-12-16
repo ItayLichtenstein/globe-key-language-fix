@@ -41,7 +41,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         #if DEBUG
         if let lang = ProcessInfo.processInfo.environment["FNFIX_SNAPSHOT"] {
+            setup.snapshotDone = ProcessInfo.processInfo.environment["FNFIX_STEP"] == "done"
             print(setup.snapshotBase64(hebrew: lang == "he") ?? "")
+            for entry in buildMenu().items {
+                print("#", entry.isSeparatorItem ? "---" : entry.title, entry.state == .on ? "[on]" : "")
+                for sub in entry.submenu?.items ?? [] {
+                    print("#    ", sub.isSeparatorItem ? "---" : sub.title, sub.state == .on ? "[on]" : "")
+                }
+            }
             exit(0)
         }
         if ProcessInfo.processInfo.environment["FNFIX_REPORT"] != nil {
@@ -51,6 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
         UserDefaults.standard.register(defaults: [Self.lettersKey: true])
         switcher.typesLettersInNewLanguage = UserDefaults.standard.bool(forKey: Self.lettersKey)
+        setup.onLanguageChange = { [weak self] in self?.refresh() }
         loadCounts()
         switcher.onChange = { [weak self] in self?.switcherChanged() }
 
@@ -139,48 +147,76 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.image = Self.menuBarIcon
         item.button?.title = ""
 
-        let menu = NSMenu()
-        func info(_ text: String) {
-            let entry = NSMenuItem(title: text, action: nil, keyEquivalent: "")
-            entry.isEnabled = false
+        item.menu = buildMenu()
+    }
+
+    /// The menu answers what a user opens it for: is it working, does it start
+    /// by itself, where is help, is there an update, how do I turn it off.
+    private func buildMenu() -> NSMenu {
+        let he = setup.language == .hebrew
+        func t(_ hebrew: String, _ english: String) -> String { he ? hebrew : english }
+        func makeMenu() -> NSMenu {
+            let menu = NSMenu()
+            menu.userInterfaceLayoutDirection = he ? .rightToLeft : .leftToRight
+            return menu
+        }
+        func add(_ title: String, _ action: Selector?, to menu: NSMenu, on: Bool = false) {
+            let entry = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            entry.target = self
+            entry.isEnabled = action != nil
+            entry.state = on ? .on : .off
             menu.addItem(entry)
         }
-        if !switcher.isRunning {
-            info("Setup not finished")
+
+        let menu = makeMenu()
+        if switcher.isRunning {
+            add(t("FnFix פועל", "FnFix is on"), nil, to: menu)
+            let fixed = switcher.counts.rescued + switcher.counts.backups
+            if fixed == 1 {
+                add(t("תיקן החלפת שפה אחת", "Fixed 1 language switch"), nil, to: menu)
+            } else if fixed > 1 {
+                add(t("תיקן \(fixed) החלפות שפה", "Fixed \(fixed) language switches"), nil, to: menu)
+            }
         } else {
-            info("Switches rescued \(switcher.counts.rescued + switcher.counts.backups)")
+            add(t("ההתקנה לא הושלמה", "Setup is not finished"), nil, to: menu)
+            add(t("סיום ההתקנה…", "Finish setup…"), #selector(showSetup), to: menu)
         }
         menu.addItem(.separator())
 
-        let letters = NSMenuItem(title: "fn + letter switches and types the letter",
-                                 action: #selector(toggleLetters), keyEquivalent: "")
-        letters.target = self
-        letters.state = switcher.typesLettersInNewLanguage ? .on : .off
-        menu.addItem(letters)
+        add(t("פתיחה אוטומטית עם המק", "Open when my Mac starts"), #selector(toggleLogin), to: menu,
+            on: SMAppService.mainApp.status == .enabled)
 
-        let login = NSMenuItem(title: "Open at login", action: #selector(toggleLogin), keyEquivalent: "")
-        login.target = self
-        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
-        menu.addItem(login)
+        let help = makeMenu()
+        if switcher.isRunning {
+            add(t("איך משתמשים", "How to use FnFix"), #selector(showSetup), to: help)
+        }
+        add(t("משהו לא עובד? העתקת דוח", "Something wrong? Copy report"), #selector(copyReport), to: help)
+        help.items.last?.toolTip = t("מעתיק מספרים בלבד, בלי מקשים ובלי טקסט. אפשר להדביק ולשלוח למי שעוזר לך.",
+                                     "Copies counts only, no keys or text. Paste it to whoever is helping you.")
+        help.addItem(.separator())
+        // Off (the default): fn + letter switches and types the letter.
+        add(t("לאפשר קיצורי מקלדת של fn + אות", "Allow fn + letter keyboard shortcuts"),
+            #selector(toggleLetters), to: help, on: !switcher.typesLettersInNewLanguage)
+        help.items.last?.toolTip = t("למשל fn+N לפתיחת מרכז העדכונים. כשזה כבוי, fn + אות מחליף שפה ומקליד את האות.",
+                                     "For example fn+N for Notification Center. When off, fn + letter switches the language and types the letter.")
+        add(he ? "Switch to English" : "מעבר לעברית", #selector(switchLanguage), to: help)
+        let helpItem = NSMenuItem(title: t("עזרה", "Help"), action: nil, keyEquivalent: "")
+        helpItem.submenu = help
+        menu.addItem(helpItem)
 
-        let setupItem = NSMenuItem(title: "Setup…", action: #selector(showSetup), keyEquivalent: "")
-        setupItem.target = self
-        menu.addItem(setupItem)
-
-        let report = NSMenuItem(title: "Copy Report", action: #selector(copyReport), keyEquivalent: "")
-        report.target = self
-        report.toolTip = "Copies counts of fn presses (no keys or text) so you can paste them to someone."
-        menu.addItem(report)
-        menu.addItem(.separator())
         // FnFix never connects to the network: this only opens the download
         // page in the browser, where the latest version is shown.
-        info("FnFix \(Self.version)")
-        let updates = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
-        updates.target = self
-        menu.addItem(updates)
-        menu.addItem(NSMenuItem(title: "Quit FnFix", action: #selector(NSApplication.terminate(_:)),
-                                keyEquivalent: "q"))
-        item.menu = menu
+        add(t("בדיקת עדכונים (גרסה \(Self.version))", "Check for updates (version \(Self.version))"),
+            #selector(checkForUpdates), to: menu)
+        menu.addItem(.separator())
+        add(t("כיבוי FnFix", "Turn off FnFix"), #selector(quit), to: menu)
+        return menu
+    }
+
+    @objc private func quit() { NSApp.terminate(nil) }
+
+    @objc private func switchLanguage() {
+        setup.language = setup.language == .hebrew ? .english : .hebrew
     }
 
     @objc private func checkForUpdates() {

@@ -32,12 +32,20 @@ final class SetupWindow: NSObject, NSWindowDelegate {
     private let bodyLabel = NSTextField(wrappingLabelWithString: "")
     private let button = NSButton(title: "", target: nil, action: nil)
     private let helpLink = NSButton(title: "", target: nil, action: nil)
+    /// On the last step: a place to try fn right away.
+    private let tryField = NSTextField()
+    private let note = NSTextField(wrappingLabelWithString: "")
     private var header: NSView?
+    var onLanguageChange: (() -> Void)?
+    #if DEBUG
+    var snapshotDone = false
+    #endif
 
-    private var language: Language {
+    var language: Language {
         didSet {
             UserDefaults.standard.set(language.rawValue, forKey: Self.languageKey)
             render(step: currentStep)
+            onLanguageChange?()
         }
     }
 
@@ -54,6 +62,9 @@ final class SetupWindow: NSObject, NSWindowDelegate {
     }
 
     var currentStep: Step {
+        #if DEBUG
+        if snapshotDone { return .done }
+        #endif
         if !CGPreflightListenEventAccess() { return .inputMonitoring }
         // The Accessibility switch is what the user turns on; either check
         // can lag behind it, so accept whichever reports it first.
@@ -68,6 +79,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         render(step: currentStep)
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+        if shownStep == .done { window?.makeFirstResponder(tryField) }
         if timer == nil {
             timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in
                 MainActor.assumeIsolated { self.tick() }
@@ -78,12 +90,18 @@ final class SetupWindow: NSObject, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         timer?.invalidate()
         timer = nil
+        tryField.stringValue = ""
+        // Closing the last step in any way finishes setup.
+        if shownStep == .done { UserDefaults.standard.set(true, forKey: Self.completedKey) }
     }
 
     private func tick() {
         onTick()
         let step = currentStep
-        if step != shownStep { render(step: step) }
+        if step != shownStep {
+            render(step: step)
+            if step == .done { window?.makeFirstResponder(tryField) }
+        }
     }
 
     // MARK: - Layout
@@ -102,7 +120,12 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         button.action = #selector(primaryPressed)
         button.bezelStyle = .push
         button.controlSize = .large
-        button.keyEquivalent = "\r"
+
+        tryField.font = .systemFont(ofSize: 16)
+        tryField.controlSize = .large
+        tryField.bezelStyle = .roundedBezel
+        note.textColor = .secondaryLabelColor
+        note.font = .systemFont(ofSize: 12)
 
         helpLink.target = self
         helpLink.action = #selector(revealApp)
@@ -121,7 +144,7 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         // The header keeps its left-to-right order in both languages.
         header = top
 
-        let stack = NSStackView(views: [top, progress, titleLabel, bodyLabel, button, helpLink])
+        let stack = NSStackView(views: [top, progress, titleLabel, bodyLabel, tryField, note, button, helpLink])
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 14
@@ -142,10 +165,10 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         ])
         stack.setCustomSpacing(18, after: top)
         stack.setCustomSpacing(4, after: progress)
-        for view in [top, progress, titleLabel, bodyLabel, helpLink] {
+        for view in [top, progress, titleLabel, bodyLabel, tryField, note, helpLink] {
             view.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         }
-        for label in [titleLabel, bodyLabel] {
+        for label in [titleLabel, bodyLabel, note] {
             label.preferredMaxLayoutWidth = Self.width - 2 * inset
             label.setContentCompressionResistancePriority(.required, for: .vertical)
         }
@@ -177,10 +200,15 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         bodyLabel.stringValue = text.body
         button.title = text.button
         helpLink.isHidden = text.help.isEmpty
+        tryField.isHidden = step != .done
+        note.isHidden = step != .done
+        note.stringValue = Self.note(language, firstTime: !UserDefaults.standard.bool(forKey: Self.completedKey))
+        // On the last step Return belongs to the text being tried, not the button.
+        button.keyEquivalent = step == .done ? "" : "\r"
 
         let rtl = language == .hebrew
         let alignment: NSTextAlignment = rtl ? .right : .left
-        for label in [titleLabel, bodyLabel] {
+        for label in [titleLabel, bodyLabel, note] {
             label.alignment = alignment
             label.baseWritingDirection = rtl ? .rightToLeft : .leftToRight
         }
@@ -255,7 +283,6 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         case .restart:
             Self.relaunch()
         case .done:
-            UserDefaults.standard.set(true, forKey: Self.completedKey)
             window?.close()
         }
     }
@@ -281,6 +308,17 @@ final class SetupWindow: NSObject, NSWindowDelegate {
 
     private struct Text {
         let progress, title, body, button, help: String
+    }
+
+    private static func note(_ lang: Language, firstTime: Bool) -> String {
+        switch lang {
+        case .english:
+            return "FnFix is in the menu bar at the top (globe with a check mark) and opens with your Mac."
+                + (firstTime ? "\nYou can close the install window and delete FnFix.dmg from Downloads." : "")
+        case .hebrew:
+            return "FnFix נמצא בשורת התפריטים למעלה (גלובוס עם וי) ונפתח לבד עם המק."
+                + (firstTime ? "\nאפשר לסגור את חלון ההתקנה ולמחוק את FnFix.dmg מתיקיית ההורדות." : "")
+        }
     }
 
     private static func text(_ step: Step, _ lang: Language) -> Text {
@@ -324,13 +362,13 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         case (.done, .english):
             return Text(progress: "Done",
                         title: "FnFix is ready",
-                        body: "Try it now: press fn to switch, even while typing fast. Press fn and a letter together to switch and type that letter in the new language.\nFnFix runs in the menu bar at the top (globe with a check mark) and starts with your Mac.\nYou can now close the install window and delete FnFix.dmg from Downloads.",
+                        body: "Press fn and try typing here:",
                         button: "Close",
                         help: "")
         case (.done, .hebrew):
             return Text(progress: "סיום",
                         title: "FnFix מוכן",
-                        body: "נסה עכשיו: לחץ על fn כדי להחליף שפה, גם תוך כדי הקלדה מהירה. לחיצה על fn יחד עם אות מחליפה שפה ומקלידה את האות בשפה החדשה.\nFnFix נמצא בשורת התפריטים למעלה (גלובוס עם וי) ונפתח עם המחשב.\nעכשיו אפשר לסגור את חלון ההתקנה ולמחוק את FnFix.dmg מתיקיית ההורדות.",
+                        body: "לחץ fn ונסה לכתוב כאן:",
                         button: "סגירה",
                         help: "")
         }

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 220" role="img" aria-label="You press fn and type shalom in Hebrew. Without FnFix you get the letters akuo. With FnFix you get the Hebrew word.">
+  <g font-family="-apple-system, Helvetica, Arial, sans-serif" text-anchor="middle">
+    <rect x="1" y="1" width="368" height="218" rx="16" fill="#fff1f0" stroke="#f3b6b1"/>
+    <text x="185" y="48" font-size="20" fill="#8f2219">Without FnFix · בלי FnFix</text>
+    <rect x="45" y="75" width="280" height="80" rx="12" fill="#ffffff" stroke="#f3b6b1"/>
+    <text x="185" y="130" font-size="44" fill="#222222">akuo</text>
+    <text x="185" y="192" font-size="17" fill="#8f2219">fn was ignored</text>
+    <rect x="391" y="1" width="368" height="218" rx="16" fill="#effaf1" stroke="#a6d8b0"/>
+    <text x="575" y="48" font-size="20" fill="#1d6330">With FnFix · עם FnFix</text>
+    <rect x="435" y="75" width="280" height="80" rx="12" fill="#ffffff" stroke="#a6d8b0"/>
+    <text x="575" y="130" font-size="44" fill="#222222">שלום</text>
+    <text x="575" y="192" font-size="17" fill="#1d6330">fn switched the language</text>
+  </g>
+</svg>

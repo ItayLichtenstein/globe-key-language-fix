@@ -1,37 +1,46 @@
-# globe-key-language-fix
+# FnFix: a fix for the fn (🌐) language key on Mac
+
+You press fn to change language, start typing, and the text still comes out in the wrong language. FnFix is a small, free Mac app that fixes that.
+
+![Without FnFix: fn was ignored and "akuo" was typed. With FnFix: the Hebrew word was typed.](docs/before-after.svg)
+
+### [⬇️ Download FnFix](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest/download/FnFix.dmg)
+
+Free · macOS 14 or later · [How to install or update](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest)
+
+- **Nothing to learn.** Press fn as usual. FnFix runs quietly in the menu bar and opens with your Mac.
+- **Private.** FnFix never connects to the internet and never saves what you type. [How to check that](SECURITY.md)
+- **Why does macOS warn about it?** FnFix is not checked by Apple, so macOS asks you to approve it when you install it. The code is open for anyone to read.
+
+<div dir="rtl">
+
+### בעברית
+
+לוחצים fn כדי להחליף שפה, מתחילים לכתוב, והטקסט עדיין יוצא בשפה הלא נכונה? FnFix היא אפליקציה קטנה וחינמית למק שמתקנת את זה.
+
+**[⬇️ להורדת FnFix](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest/download/FnFix.dmg)** · [הוראות התקנה ועדכון](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest)
+
+- **אין מה ללמוד.** לוחצים fn כרגיל. FnFix פועל ברקע ונפתח עם המק.
+- **פרטי.** FnFix לא מתחבר לאינטרנט ולא שומר את מה שכותבים.
+- **למה המק מציג אזהרה?** אפל לא בדקה את FnFix, ולכן המק מבקש אישור בהתקנה. הקוד פתוח, וכל אחד יכול לקרוא אותו.
+
+</div>
+
+---
+
+# Technical details
 
 [![CI](https://github.com/ItayLichtenstein/globe-key-language-fix/actions/workflows/ci.yml/badge.svg)](https://github.com/ItayLichtenstein/globe-key-language-fix/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Open source](https://img.shields.io/badge/open%20source-100%25-brightgreen)
 ![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)
 
-**[⬇️ Download FnFix](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest/download/FnFix.dmg)**, free and open source.
-
-On macOS, the fn/🌐 key switches the input language only when it is **released**, and only if no other key was pressed while it was held. When typing fast, the next key often goes down before fn comes up, so the switch is cancelled (or a fn shortcut fires) and text comes out in the wrong language.
-
-This project measures the problem, then fixes it.
-
-## Status
-
-| Stage | State |
-| --- | --- |
-| **GlobeMeter**: measure how often and why the switch fails | ✅ working |
-| **FnFix**: rescue the switches macOS cancels, handle fn + letter | ✅ released, in daily testing |
-
-## Findings so far
-
-In a typing test of 142 fn presses, 77% did not switch the language. Every miss came from key overlap: a letter pressed before fn was released (82%), or a key still held when fn went down (17%). When macOS did switch, it took about 29 ms after release, so the system is not slow; it is the release-only, cancel-on-overlap rule. Real-use numbers will replace these.
-
-Existing tools ([GlobeSwitch](https://github.com/sic1987/GlobeSwitch), [Globe](https://github.com/coolswood/globe), Karabiner-Elements `to_if_alone`) also switch on release and cancel on overlap, so they miss the same cases.
-
-## FnFix
-
-A menu bar app that makes the 🌐/fn key switch every time, working together with macOS's own switching.
+## How FnFix works
 
 macOS switches the layout when fn is released, but cancels the switch if another key was down at any moment fn was held. When typing fast that happens often. Now and then macOS also switches late, or not at all, after a clean tap. FnFix steps in only then:
 
 - **fn tapped alone:** macOS switches as usual, with its own language bubble. If you start typing before it has switched, the letters are held back and come out in the new language. If macOS has not switched after half a second, FnFix switches instead.
-- **fn + letter** (pressed together): macOS would cancel, so FnFix switches right away. The letter is held back for the few milliseconds the switch takes and comes out in the new language, instead of running an fn+letter shortcut (e.g. fn+N). This can be turned off in the menu.
+- **fn + letter** (pressed together): macOS would cancel, so FnFix switches right away. The letter is held back for the few milliseconds the switch takes and comes out in the new language, instead of running an fn+letter shortcut (e.g. fn+N). To keep the shortcuts instead, turn on **Help → Allow fn + letter keyboard shortcuts** in the menu.
 - **A key still held when fn goes down** (fast typing): macOS would cancel, so FnFix switches when fn is released.
 - **fn + arrow, Delete, F-keys, or fn + Control/Option/Command/Shift** are shortcuts: FnFix does nothing and they keep their meaning.
 - With 3 or more layouts, FnFix picks the previously used layout, like macOS does.
@@ -39,33 +48,27 @@ macOS switches the layout when fn is released, but cancels the switch if another
 
 ### Report
 
-**Copy Report** in the menu puts a short text on the clipboard: how many fn presses switched on time, late, or only thanks to FnFix. It contains counts only (no keys, text or app names), and nothing is sent: you choose whether to paste it to someone.
+**Help → Something wrong? Copy report** in the menu puts a short text on the clipboard: how many fn presses switched on time, late, or only thanks to FnFix. It contains counts only (no keys, text or app names), and nothing is sent: you choose whether to paste it to someone.
 
 ### Limitations
 
 - If 🌐 is set to something other than Change Input Source (emoji, dictation, nothing), FnFix still switches the language half a second after an fn tap.
 - Works with macOS's 🌐 key setting **Press 🌐 key to: Change Input Source** (the usual setting when you have more than one language). FnFix rescues the switches that setting misses.
-- With the fn + letter option on, fn + letter system shortcuts (fn+N, fn+E, fn+F…) do not run.
+- Unless **Allow fn + letter keyboard shortcuts** is on, fn + letter system shortcuts (fn+N, fn+E, fn+F…) do not run.
 - Needs a keyboard whose fn key reaches macOS as fn (Apple keyboards do; many third-party keyboards handle fn in hardware).
 - Tested with Hebrew and English layouts. Input methods for Chinese, Japanese and Korean are untested.
 - Does not change Caps Lock or Control-Space switching.
 - macOS 14 or later.
 
-### Install
+## Findings so far
 
-1. [Download FnFix.dmg](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest/download/FnFix.dmg) and open it.
-2. Drag **FnFix** onto **Applications**.
-3. Double-click **Open FnFix** in the same window. The app is not notarized by Apple, so macOS shows a warning the first time: click **Done**.
-4. Double-click **Privacy & Security** in the same window, scroll down and click **Open Anyway**.
-5. A short setup, in English or Hebrew, asks for two permissions one at a time: **Input Monitoring** (to see fn) and **Accessibility** (to replay keys). macOS does not let apps grant themselves these.
+In a typing test of 142 fn presses, 77% did not switch the language. Every miss came from key overlap: a letter pressed before fn was released (82%), or a key still held when fn went down (17%). When macOS did switch, it took about 29 ms after release, so the system is not slow; it is the release-only, cancel-on-overlap rule. Real-use numbers will replace these.
 
-**Updating:** in FnFix's menu, **Check for Updates…** opens the [latest release](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest), which has step-by-step update instructions in English and Hebrew (FnFix itself never connects to the network). Releases are signed with the project's own certificate, so macOS keeps FnFix's permissions across updates.
-
-FnFix then starts with your Mac (switch it off in the menu).
+Existing tools ([GlobeSwitch](https://github.com/sic1987/GlobeSwitch), [Globe](https://github.com/coolswood/globe), Karabiner-Elements `to_if_alone`) also switch on release and cancel on overlap, so they miss the same cases.
 
 ### Verify the download
 
-The disk image is built by [GitHub Actions]({R}/actions/workflows/release.yml) from the tagged commit, not on a personal machine, and comes with a signed [build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations). To check that a download was built from this source:
+The disk image is built by [GitHub Actions](https://github.com/ItayLichtenstein/globe-key-language-fix/actions/workflows/release.yml) from the tagged commit, not on a personal machine, and comes with a signed [build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations). To check that a download was built from this source:
 
 ```bash
 gh attestation verify FnFix.dmg --repo ItayLichtenstein/globe-key-language-fix
