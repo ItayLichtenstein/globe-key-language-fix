@@ -3,7 +3,7 @@ import AppKit
 // Checks FnFix for real on a slow Mac: presses fn, types into its own window
 // and compares what appears with what should appear.
 //
-//   open build/FnFixLoadTest.app --stdout <log> --args <FnFix.app> [<FnFix.app> ...]
+//   open build/FnFixLoadTest.app --stdout <log> --args [--start] <FnFix.app> [<FnFix.app> ...]
 //
 // Each FnFix.app given is started and tested in turn; the last one is left
 // running. macOS asks for Accessibility once, because this app presses keys.
@@ -61,6 +61,7 @@ final class Tester: NSObject, NSApplicationDelegate, NSWindowDelegate {
         NSApp.activate()
         showReady()
         print("ready, may press keys: \(CGPreflightPostEventAccess())")
+        if CommandLine.arguments.contains("--start") { start() }
         if CommandLine.arguments.contains("--snapshot"), let view = window.contentView,
            let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
             view.layoutSubtreeIfNeeded()
