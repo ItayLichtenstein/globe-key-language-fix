@@ -10,6 +10,11 @@ scripts/build-app.sh FnFix
 
 VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Resources/FnFix/Info.plist)
 VOLUME="FnFix"
+# With another FnFix disk open, Finder would lay out that one instead.
+if [ -e "/Volumes/$VOLUME" ]; then
+    echo "error: eject the open $VOLUME disk first" >&2
+    exit 1
+fi
 STAGE=build/dmg-stage
 RW=build/FnFix-rw.dmg
 DMG="build/FnFix.dmg"
@@ -75,6 +80,7 @@ end tell
 OSA
 
 sync
+[ -f "$MOUNT/.DS_Store" ] || { echo "error: the window layout was not saved" >&2; exit 1; }
 hdiutil detach -quiet "$DEVICE"
 hdiutil convert -quiet "$RW" -format UDZO -imagekey zlib-level=9 -o "$DMG"
 rm -f "$RW"
