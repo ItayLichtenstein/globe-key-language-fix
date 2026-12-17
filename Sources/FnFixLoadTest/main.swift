@@ -5,6 +5,13 @@ import AppKit
 //
 //   open build/FnFixLoadTest.app --stdout <log> --args [--start] <FnFix.app> [<FnFix.app> ...]
 //
+// With --control-space it instead checks macOS's own Control-Space shortcut,
+// with FnFix closed, and opens the last FnFix.app given when it ends.
+// --plain types without fn and without FnFix on a busy Mac: whatever goes wrong
+// there is the Mac's doing, not FnFix's.
+// --moderate makes the Mac only as busy as heavy everyday use does.
+// --calm skips the busy half, --busy the calm one, and --keep tests the FnFix that is already running.
+//
 // Each FnFix.app given is started and tested in turn; the last one is left
 // running. macOS asks for Accessibility once, because this app presses keys.
 
@@ -96,16 +103,30 @@ final class Tester: NSObject, NSApplicationDelegate, NSWindowDelegate {
             do {
                 try await checkPasswordField()
                 guard Layout.all().compactMap(Layout.word(in:)).count >= 2 else { throw TestError.needsTwoLanguages }
-                for app in apps {
-                    try await launch(app)
-                    load = try Load.start()
-                    try await Keyboard.pause(6000)
-                    try await runAll(app, busy: true)
-                    if load?.isRunning != true { print("NOTE: the load ended before the trials did") }
+                let controlSpace = CommandLine.arguments.contains("--control-space")
+                if controlSpace {
+                    try await checkControlSpace()
+                    if let last = apps.last { try await launch(last, focus: false) }
+                }
+                let plain = CommandLine.arguments.contains("--plain")
+                if plain {
+                    load = try await checkPlainTyping()
                     load?.terminate()
                     load = nil
-                    try await Keyboard.pause(5000)
-                    try await runAll(app, busy: false)
+                    if let last = apps.last { try await launch(last, focus: false) }
+                }
+                for app in apps where !controlSpace && !plain {
+                    try await launch(app)
+                    if !CommandLine.arguments.contains("--calm") {
+                        load = try Load.start()
+                        try await Keyboard.pause(6000)
+                        try await runAll(app, busy: true)
+                        if load?.isRunning != true { print("NOTE: the load ended before the trials did") }
+                        load?.terminate()
+                        load = nil
+                        try await Keyboard.pause(5000)
+                    }
+                    if !CommandLine.arguments.contains("--busy") { try await runAll(app, busy: false) }
                 }
                 status.stringValue = "הבדיקה הסתיימה. אפשר לסגור את החלון."
                 print("DONE")
@@ -160,10 +181,92 @@ final class Tester: NSObject, NSApplicationDelegate, NSWindowDelegate {
         print("RESULT password field | typed \(field.stringValue.count) characters, the tap saw \(seen[1]) (ordinary field: \(seen[0]))")
     }
 
+    // MARK: - Without FnFix
+
+    private func closeFnFix() async throws {
+        let id = "local.globe-key-language-fix.FnFix"
+        for running in NSRunningApplication.runningApplications(withBundleIdentifier: id) { running.terminate() }
+        try await Keyboard.pause(1500)
+    }
+
+    private func checkPlainTyping() async throws -> Process {
+        try await closeFnFix()
+        let load = try Load.start()
+        try await Keyboard.pause(6000)
+        var passed = 0
+        for _ in 1...35 {
+            text.string = ""
+            window.makeFirstResponder(text)
+            let expected = Layout.word(in: Layout.currentID()) ?? ""
+            try await Keyboard.type(Keyboard.word)
+            let start = Date()
+            while text.string.count < expected.count, Date().timeIntervalSince(start) < 6 { try await Keyboard.pause(20) }
+            let waited = Int(Date().timeIntervalSince(start) * 1000)
+            try await Keyboard.pause(900)
+            let ok = text.string == expected
+            if ok { passed += 1 }
+            print("  \(ok ? "ok  " : "FAIL") no FnFix | busy Mac | typing only | expected \(expected), got \(text.string.isEmpty ? "nothing" : text.string), waited \(waited) ms")
+        }
+        print("RESULT no FnFix | busy Mac | typing only | \(passed)/35")
+        return load
+    }
+
+    // MARK: - Control-Space
+
+    /// How well the built-in shortcut copes with fast typing, without FnFix.
+    private func checkControlSpace() async throws {
+        try await closeFnFix()
+        let load = CommandLine.arguments.contains("--busy") ? try Load.start() : nil
+        defer { load?.terminate() }
+        if load != nil { try await Keyboard.pause(6000) }
+        // Milliseconds from Space going down to the first letter. Space stays
+        // down for 80, so at 40 the letter overlaps it.
+        for gap in [40, 100, 200, 400] {
+            var passed = 0
+            for _ in 1...10 {
+                text.string = ""
+                window.makeFirstResponder(text)
+                let before = Layout.currentID()
+                guard let other = Layout.all().first(where: { $0 != before && Layout.word(in: $0) != nil }) else {
+                    throw TestError.needsTwoLanguages
+                }
+                try Keyboard.send(Keyboard.control, down: true, flags: .maskControl)
+                try await Keyboard.pause(40)
+                try Keyboard.send(Keyboard.space, down: true, flags: .maskControl)
+                try await Keyboard.pause(25)
+                try Keyboard.send(Keyboard.control, down: false, flags: [])
+                if gap < 80 {
+                    try await Keyboard.pause(gap - 25)
+                    try Keyboard.send(Keyboard.word[0], down: true, flags: [])
+                    try await Keyboard.pause(80 - gap)
+                    try Keyboard.send(Keyboard.space, down: false, flags: [])
+                    try Keyboard.send(Keyboard.word[0], down: false, flags: [])
+                    try await Keyboard.type(Array(Keyboard.word.dropFirst()))
+                } else {
+                    try await Keyboard.pause(55)
+                    try Keyboard.send(Keyboard.space, down: false, flags: [])
+                    try await Keyboard.pause(gap - 80)
+                    try await Keyboard.type(Keyboard.word)
+                }
+                try await Keyboard.pause(load == nil ? 1500 : 4000)
+                let expected = Layout.word(in: other) ?? "", after = Layout.currentID()
+                let ok = text.string == expected && after == other
+                if ok { passed += 1 }
+                print("  \(ok ? "ok  " : "FAIL") Control-Space | letter after \(gap) ms | expected \(expected), got \(text.string), language \(after == other ? "right" : "WRONG")")
+            }
+            print("RESULT Control-Space | letter after \(gap) ms | \(passed)/10")
+        }
+    }
+
     // MARK: - FnFix
 
     private func launch(_ app: URL, focus: Bool = true) async throws {
         let id = "local.globe-key-language-fix.FnFix"
+        if CommandLine.arguments.contains("--keep"),
+           let running = NSRunningApplication.runningApplications(withBundleIdentifier: id).first {
+            fnFix = running
+            return
+        }
         for running in NSRunningApplication.runningApplications(withBundleIdentifier: id) { running.terminate() }
         try await Keyboard.pause(1500)
         let options = NSWorkspace.OpenConfiguration()
@@ -204,7 +307,17 @@ final class Tester: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let repeats = scenario.repeats(busy: busy)
             for number in 1...repeats {
                 status.stringValue = "אל תיגעו במקלדת ובעכבר.\nגרסה \(version) · ניסיון \(number) מתוך \(repeats)"
-                let (ok, detail) = try await trialInFront(scenario)
+                var (ok, detail) = try await trialInFront(scenario)
+                // On a very busy Mac the test window itself can stop receiving
+                // keys. Plain typing, without fn, shows whether that happened.
+                if detail.contains("got nothing") {
+                    text.string = ""
+                    try await Keyboard.pause(3000)
+                    try await Keyboard.type(Keyboard.word)
+                    try await Keyboard.pause(3000)
+                    if text.string.isEmpty { throw TestError.windowStuck("\(version) | \(load) | \(scenario.rawValue) | \(detail)") }
+                    detail += ", plain typing afterwards: \(text.string)"
+                }
                 if ok { passed += 1 }
                 print("  \(ok ? "ok  " : "FAIL") \(version) | \(load) | \(scenario.rawValue) | \(detail)")
             }
@@ -289,7 +402,8 @@ final class Tester: NSObject, NSApplicationDelegate, NSWindowDelegate {
         try await Keyboard.pause(900)  // anything extra, or a late switch, shows up now
         let typed = text.string, after = Layout.currentID()
         let ok = typed == expected && after == wanted
-        return (ok, "expected \(expected), got \(typed.isEmpty ? "nothing" : typed), language \(after == wanted ? "right" : "WRONG"), waited \(waited) ms\(scenario == .lostRelease ? ", release \(lost ? "lost" : "NOT lost")" : "")")
+        let tap = fnFix.map { Self.hasTap($0.processIdentifier) } == true ? "" : ", FnFix's TAP IS OFF"
+        return (ok, "expected \(expected), got \(typed.isEmpty ? "nothing" : typed), language \(after == wanted ? "right" : "WRONG"), waited \(waited) ms\(scenario == .lostRelease ? ", release \(lost ? "lost" : "NOT lost")" : "")\(tap)")
     }
 
     private func tapFn() async throws {

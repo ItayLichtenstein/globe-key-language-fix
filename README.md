@@ -54,6 +54,7 @@ macOS switches the layout when fn is released, but cancels the switch if another
 
 ### Limitations
 
+- On a Mac under very heavy load, macOS can pause FnFix for a few seconds. Letters typed right after fn can then be lost and need typing again. In a stress test that kept every processor core busy this happened in roughly 1 press out of 10; on a calm Mac it did not happen.
 - If 🌐 is set to something other than Change Input Source (emoji, dictation, nothing), FnFix still switches the language half a second after an fn tap.
 - Works with macOS's 🌐 key setting **Press 🌐 key to: Change Input Source** (the usual setting when you have more than one language). FnFix rescues the switches that setting misses.
 - Unless **Allow fn + letter keyboard shortcuts** is on, fn + letter system shortcuts (fn+N, fn+E, fn+F…) do not run.
@@ -66,7 +67,19 @@ macOS switches the layout when fn is released, but cancels the switch if another
 
 In a typing test of 142 fn presses, 77% did not switch the language. Every miss came from key overlap: a letter pressed before fn was released (82%), or a key still held when fn went down (17%). When macOS did switch, it took about 29 ms after release, so the system is not slow; it is the release-only, cancel-on-overlap rule. Real-use numbers will replace these.
 
-Existing tools ([GlobeSwitch](https://github.com/sic1987/GlobeSwitch), [Globe](https://github.com/coolswood/globe), Karabiner-Elements `to_if_alone`) also switch on release and cancel on overlap, so they miss the same cases.
+### Do you need it?
+
+macOS has a built-in way that does not have this problem: **Control-Space**. It switches when Space goes down, not when a key is released. In a test with FnFix closed it switched 40 times out of 40, including with the first letter pressed before Space was released. If two keys suit you, you don't need an app. FnFix is for people who want to keep using the single fn/🌐 key.
+
+### Similar tools
+
+FnFix is not the only app around the fn/🌐 key. Compared by reading their code (December 2026):
+
+- **Most switch when fn is released and cancel if another key was pressed with it**, so they miss the same fast-typing cases: [BetterGlobeKey](https://github.com/Serpentiel/betterglobekey), [GlobeSwitch](https://github.com/sic1987/GlobeSwitch), [globe-switcher-macos](https://github.com/vldks/globe-switcher-macos), [GlobeToggle](https://github.com/prinzif/GlobeToggle), [InstantFn](https://github.com/vodu4u/FnInstaSwitcher), Karabiner-Elements `to_if_alone`. What they improve is macOS's delay or its language pop-up.
+- **[FnLangSwitch](https://github.com/xtonku/fn-lang-switcher)** switches as soon as fn goes down, so overlap does not stop it. It does not hold letters back, and by default fn shortcuts such as fn + arrow switch the language too.
+- **[Fast Fn Language Switcher](https://github.com/nikudaorg/fast-fn-language-switcher)** handles fn + letter much like FnFix, as a script for [Hammerspoon](https://www.hammerspoon.org).
+
+FnFix combines handling overlap, holding letters until the new language is active, keeping fn + arrow/Delete/F-key shortcuts, and needing no other software.
 
 ### Verify the download
 

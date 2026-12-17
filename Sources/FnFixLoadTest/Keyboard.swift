@@ -6,6 +6,8 @@ import Carbon
 enum Keyboard {
     static let fn: CGKeyCode = 63
     static let shift: CGKeyCode = 56
+    static let control: CGKeyCode = 59
+    static let space: CGKeyCode = 49
     /// The keys A, S and D.
     static let word: [CGKeyCode] = [0, 1, 2]
     private static let source = CGEventSource(stateID: .hidSystemState)
@@ -13,12 +15,16 @@ enum Keyboard {
     /// Keys only ever go to the test's own window: if another is in front, the
     /// trial is dropped and tried again later.
     static func send(_ key: CGKeyCode, down: Bool, fnHeld: Bool = false) throws {
+        try send(key, down: down, flags: fnHeld ? .maskSecondaryFn : [])
+    }
+
+    static func send(_ key: CGKeyCode, down: Bool, flags: CGEventFlags) throws {
         guard NSApp.isActive, NSApp.keyWindow != nil else { throw TestError.lostFocus }
         guard let event = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: down) else {
             throw TestError.noEvent
         }
-        if key == fn || key == shift { event.type = .flagsChanged }
-        event.flags = fnHeld ? .maskSecondaryFn : []
+        if [fn, shift, control].contains(key) { event.type = .flagsChanged }
+        event.flags = flags
         event.post(tap: .cghidEventTap)
     }
 
@@ -34,7 +40,7 @@ enum Keyboard {
     static func pause(_ ms: Int) async throws { try await Task.sleep(for: .milliseconds(ms)) }
 }
 
-enum TestError: Error { case lostFocus, noEvent, needsTwoLanguages, notRunning(String) }
+enum TestError: Error { case lostFocus, noEvent, needsTwoLanguages, notRunning(String), windowStuck(String) }
 
 @MainActor
 enum Layout {

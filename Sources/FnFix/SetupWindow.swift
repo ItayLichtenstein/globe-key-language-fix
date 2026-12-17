@@ -41,7 +41,6 @@ final class SetupWindow: NSObject, NSWindowDelegate {
     private let tryField = NSTextField()
     private let note = NSTextField(wrappingLabelWithString: "")
     private var header: NSView?
-    var onLanguageChange: (() -> Void)?
     private var showsHowTo = false
     /// Whether fn + letter switches the language (it can be turned off).
     var lettersSwitch: () -> Bool = { true }
@@ -53,7 +52,6 @@ final class SetupWindow: NSObject, NSWindowDelegate {
         didSet {
             UserDefaults.standard.set(language.rawValue, forKey: Self.languageKey)
             render(step: currentStep)
-            onLanguageChange?()
         }
     }
 

@@ -15,6 +15,9 @@ final class Switcher {
     /// Usually takes 5-10 ms. The limit is generous because on a slow Mac,
     /// giving up early would type the held keys in the old language.
     private static let confirmTimeoutMs = 1000.0
+    /// The app being typed in hears of a switch a little after FnFix does. Held
+    /// keys wait this much longer, or the first would come out in the old language.
+    private static let settleMs = 50.0
     /// A layout change this soon after fn goes up, not made by us, means
     /// macOS is still switching on fn as well.
     private static let systemSwitchWindowMs = 600.0
@@ -38,6 +41,9 @@ final class Switcher {
     private var sourceAtPress: String?
     private var fnDownAt = 0.0
     private var macOSWait: Timer?
+    private var macOSSwitchedAt: Double?
+    private var confirmedAt: Double?
+    private var watchdog: Timer?
     private var targetID: String?
     private var lastSelectedID: String?
     private var waitingSince = 0.0
@@ -82,7 +88,24 @@ final class Switcher {
         CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, port, 0), .commonModes)
         CGEvent.tapEnable(tap: port, enable: true)
         self.port = port
+        // macOS can turn the tap off on a slow Mac without the event that says so.
+        let timer = Timer(timeInterval: 2, repeats: true) { _ in
+            MainActor.assumeIsolated {
+                if let port = self.port, !CGEvent.tapIsEnabled(tap: port) { self.resumeAfterPause() }
+            }
+        }
+        timer.tolerance = 0.5
+        RunLoop.main.add(timer, forMode: .common)
+        watchdog = timer
         return true
+    }
+
+    /// macOS turned the tap off, so events were lost.
+    private func resumeAfterPause() {
+        guard let port else { return }
+        CGEvent.tapEnable(tap: port, enable: true)
+        policy.eventsLost()
+        counts.pausedByMacOS += 1
     }
 
     // MARK: - Events
@@ -94,14 +117,16 @@ final class Switcher {
         if isOurs { return .pass }
         switch type {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
-            if let port { CGEvent.tapEnable(tap: port, enable: true) }
-            policy.eventsLost()
-            counts.pausedByMacOS += 1
+            resumeAfterPause()
             return .pass
 
         case .flagsChanged where keyCode == Self.fnKeyCode:
             if flags.contains(.maskSecondaryFn) {
-                if policy.isAwaitingMacOS { counts.pressedAgain += 1 }
+                if macOSSwitchedAt != nil {
+                    finishMacOSSwitch()
+                } else if policy.isAwaitingMacOS {
+                    counts.pressedAgain += 1
+                }
                 stopWaitingForMacOS()
                 run(policy.fnPressed(keyAlreadyDown: Self.isNonModifierKeyDown()))
                 // This press starts clean: what macOS does from here on is its
@@ -196,7 +221,7 @@ final class Switcher {
     /// fn was tapped alone. Watch for macOS's switch, and stand in for it if it
     /// does not come by the deadline.
     private func waitForMacOS() {
-        if macOSHasSwitched() { return }
+        _ = macOSHasSwitched()
         let timer = Timer(timeInterval: 0.005, repeats: true) { _ in
             MainActor.assumeIsolated {
                 guard !self.macOSHasSwitched() else { return }
@@ -221,21 +246,35 @@ final class Switcher {
     private func stopWaitingForMacOS() {
         macOSWait?.invalidate()
         macOSWait = nil
+        macOSSwitchedAt = nil
     }
 
-    /// Ends the wait, and lets the held keys out, if the layout has changed.
+    /// Whether the layout has changed. If so, also ends the wait and lets the
+    /// held keys out, once the app being typed in has had time to notice.
     private func macOSHasSwitched() -> Bool {
-        guard policy.isAwaitingMacOS, let current = Self.currentID(), current != sourceAtPress else { return false }
+        guard policy.isAwaitingMacOS, let current = Self.currentID(), current != sourceAtPress else {
+            macOSSwitchedAt = nil
+            return false
+        }
+        let now = SystemClock.nowMs()
+        let switchedAt = macOSSwitchedAt ?? now
+        macOSSwitchedAt = switchedAt
+        if now - switchedAt >= Self.settleMs { finishMacOSSwitch() }
+        return true
+    }
+
+    private func finishMacOSSwitch() {
+        guard let switchedAt = macOSSwitchedAt else { return }
         stopWaitingForMacOS()
-        counts.macOSSwitched(afterMs: max(0, SystemClock.nowMs() - fnUpAt))
+        counts.macOSSwitched(afterMs: max(0, switchedAt - fnUpAt))
         policy.macOSSwitched()
         replayHeld()
         onChange?()
-        return true
     }
 
     private func select(_ source: TISInputSource) {
         if targetID == nil { waitingSince = SystemClock.nowMs() }
+        confirmedAt = nil
         targetID = Self.id(of: source)
         lastSelectedID = targetID
         TISSelectInputSource(source)
@@ -250,15 +289,20 @@ final class Switcher {
 
     private func checkConfirmed() {
         guard let targetID else { return }
-        let elapsed = SystemClock.nowMs() - waitingSince
-        let timedOut = elapsed > Self.confirmTimeoutMs
-        guard Self.currentID() == targetID || timedOut else { return }
-        if timedOut { counts.unconfirmed += 1 }
-        finishSwitch()
+        let now = SystemClock.nowMs()
+        if Self.currentID() == targetID {
+            let since = confirmedAt ?? now
+            confirmedAt = since
+            if now - since >= Self.settleMs { finishSwitch() }
+        } else if now - waitingSince > Self.confirmTimeoutMs {
+            counts.unconfirmed += 1
+            finishSwitch()
+        }
     }
 
     private func finishSwitch() {
         targetID = nil
+        confirmedAt = nil
         poll?.invalidate()
         poll = nil
         policy.switchConfirmed()

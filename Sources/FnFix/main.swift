@@ -3,7 +3,7 @@ import GlobeMeterCore
 import ServiceManagement
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private static let lettersKey = "typesLettersInNewLanguage"
     private static let launchedBeforeKey = "launchedBefore"
     private static let countsKey = "switchCounts"
@@ -37,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var setup = SetupWindow(isRunning: { [weak self] in self?.switcher.isRunning ?? false },
                                          onTick: { [weak self] in self?.tryStart() })
     private var retry: Timer?
+    private var countsSave: Timer?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         #if DEBUG
@@ -44,7 +45,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let step = ProcessInfo.processInfo.environment["FNFIX_STEP"]
             setup.snapshotDone = step == "done" || step == "howto"
             print(setup.snapshotBase64(hebrew: lang == "he", howTo: step == "howto") ?? "")
-            for entry in buildMenu().items {
+            let menu = NSMenu()
+            menuNeedsUpdate(menu)
+            menuNeedsUpdate(menu)  // opening it again must not add anything
+            for entry in menu.items {
                 print("#", entry.isSeparatorItem ? "---" : entry.title, entry.state == .on ? "[on]" : "")
                 for sub in entry.submenu?.items ?? [] {
                     print("#    ", sub.isSeparatorItem ? "---" : sub.title, sub.state == .on ? "[on]" : "")
@@ -61,7 +65,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         UserDefaults.standard.register(defaults: [Self.lettersKey: true])
         switcher.typesLettersInNewLanguage = UserDefaults.standard.bool(forKey: Self.lettersKey)
         setup.lettersSwitch = { [weak self] in self?.switcher.typesLettersInNewLanguage ?? true }
-        setup.onLanguageChange = { [weak self] in self?.refresh() }
         loadCounts()
         switcher.onChange = { [weak self] in self?.switcherChanged() }
 
@@ -82,7 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 MainActor.assumeIsolated { self.tryStart() }
             }
         }
-        refresh()
+        showMenuBarItem()
     }
 
     private func tryStart() {
@@ -93,7 +96,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
               switcher.start() else { return }
         retry?.invalidate()
         retry = nil
-        refresh()
     }
 
     // MARK: - Report
@@ -140,18 +142,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             """
     }
 
+    /// Runs on every fn press, on the thread all typing passes through, so it
+    /// must not wait for anything: the counts are saved a little later, and the
+    /// menu is built when it is opened.
     private func switcherChanged() {
-        saveCounts()
-        refresh()
+        guard countsSave == nil else { return }
+        countsSave = Timer.scheduledTimer(withTimeInterval: 10, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                self.countsSave = nil
+                self.saveCounts()
+            }
+        }
     }
 
-    private func refresh() {
-        // Monochrome thin globe with a check, like the app icon. If setup is
-        // unfinished, the menu says so and the setup window stays open.
+    func applicationWillTerminate(_ notification: Notification) { saveCounts() }
+
+    /// Monochrome thin globe with a check, like the app icon. If setup is
+    /// unfinished, the menu says so and the setup window stays open.
+    private func showMenuBarItem() {
         item.button?.image = Self.menuBarIcon
         item.button?.title = ""
+        let menu = NSMenu()
+        menu.delegate = self
+        item.menu = menu
+    }
 
-        item.menu = buildMenu()
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        let built = buildMenu()
+        let entries = built.items
+        built.removeAllItems()
+        menu.removeAllItems()
+        menu.userInterfaceLayoutDirection = built.userInterfaceLayoutDirection
+        entries.forEach(menu.addItem)
     }
 
     /// The menu answers what a user opens it for: is it working, does it start
@@ -252,13 +274,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func toggleLetters() {
         switcher.typesLettersInNewLanguage.toggle()
         UserDefaults.standard.set(switcher.typesLettersInNewLanguage, forKey: Self.lettersKey)
-        refresh()
     }
 
     @objc private func toggleLogin() {
         let service = SMAppService.mainApp
         if service.status == .enabled { try? service.unregister() } else { try? service.register() }
-        refresh()
     }
 
     @objc private func showSetup() { setup.show() }
