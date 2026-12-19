@@ -9,7 +9,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private static let countsKey = "switchCounts"
     private static let countsSinceKey = "switchCountsSince"
 
-    private let switcher = Switcher()
+    let switcher = Switcher()
+    private let selectionConverter = SelectionConverter()
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
 
     /// Thin globe with an outlined check badge cut into its lower right.
@@ -67,6 +68,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         setup.lettersSwitch = { [weak self] in self?.switcher.typesLettersInNewLanguage ?? true }
         loadCounts()
         switcher.onChange = { [weak self] in self?.switcherChanged() }
+        selectionConverter.recentLayouts = { [weak self] in self?.switcher.recentLayouts ?? [] }
+        selectionConverter.switchTo = { [weak self] in self?.switcher.switchTo($0) }
+        switcher.onConvertShortcut = { [weak self] in self?.selectionConverter.convertSelection() }
 
         // Open at login is on by default; the menu can turn it off.
         if !UserDefaults.standard.bool(forKey: Self.launchedBeforeKey) {
@@ -209,6 +213,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(.separator())
 
+        if switcher.isRunning {
+            add(t("המרת הטקסט המסומן לשפה הנכונה  (fn+Shift)", "Convert selected text to the right language  (fn+Shift)"),
+                #selector(convertSelection), to: menu)
+            menu.items.last?.toolTip = t("טקסט שנכתב בשפה הלא נכונה, למשל akuo, יהפוך ל־שלום.",
+                                         "Text typed in the wrong language, such as akuo, becomes שלום.")
+            menu.addItem(.separator())
+        }
+
         add(t("פתיחה אוטומטית עם המק", "Open when my Mac starts"), #selector(toggleLogin), to: menu,
             on: SMAppService.mainApp.status == .enabled)
 
@@ -240,6 +252,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func quit() { NSApp.terminate(nil) }
+
+    /// From the menu: wait for the menu to close, so the app with the
+    /// selection gets the copy.
+    @objc private func convertSelection() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+            self?.selectionConverter.convertSelection()
+        }
+    }
 
     @objc private func switchLanguage() {
         setup.language = setup.language == .hebrew ? .english : .hebrew
@@ -291,6 +311,8 @@ let delegate = AppDelegate()
 app.delegate = delegate
 app.setActivationPolicy(.accessory)
 let convertService = ConvertService()
+convertService.recentLayouts = { delegate.switcher.recentLayouts }
+convertService.switchTo = { delegate.switcher.switchTo($0) }
 app.servicesProvider = convertService
 NSUpdateDynamicServices()
 app.run()

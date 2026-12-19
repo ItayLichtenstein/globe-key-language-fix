@@ -28,7 +28,7 @@
 			<key>NSMenuItem</key>
 			<dict>
 				<key>default</key>
-				<string>Convert Hebrew ⇄ English (FnFix)</string>
+				<string>Convert to the Right Language (FnFix)</string>
 			</dict>
 			<key>NSMessage</key>
 			<string>convertLanguage</string>

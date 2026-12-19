@@ -72,6 +72,18 @@ final class Switcher {
     /// Counts for the report (see `SwitchCounts`).
     var counts = SwitchCounts()
     var onChange: (() -> Void)?
+    /// fn+Shift was pressed and released with nothing else: convert the selection.
+    var onConvertShortcut: (() -> Void)?
+    private var shiftWithFn = false
+
+    /// Layouts, most recently used first.
+    var recentLayouts: [String] { order.recent }
+
+    func switchTo(_ id: String) {
+        guard id != Self.currentID(),
+              let source = Self.keyboardSources().first(where: { Self.id(of: $0) == id }) else { return }
+        select(source)
+    }
 
     var isRunning: Bool { port != nil }
 
@@ -188,6 +200,9 @@ final class Switcher {
                 }
                 stopWaitingForMacOS()
                 run(policy.fnPressed(keyAlreadyDown: Self.isNonModifierKeyDown()))
+                let others: CGEventFlags = [.maskControl, .maskAlternate, .maskCommand]
+                shiftWithFn = flags.contains(.maskShift) && flags.isDisjoint(with: others)
+                if !flags.isDisjoint(with: others.union(.maskShift)) { policy.modifierPressedWithFn() }
                 // This press starts clean: what macOS does from here on is its
                 // answer to this press.
                 switchedThisPress = false
@@ -197,6 +212,12 @@ final class Switcher {
             } else {
                 run(policy.fnReleased())
                 fnUpAt = SystemClock.nowMs()
+                if shiftWithFn {
+                    shiftWithFn = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { [weak self] in
+                        MainActor.assumeIsolated { self?.onConvertShortcut?() }
+                    }
+                }
                 if policy.isAwaitingMacOS { waitForMacOS() }
                 // Backup for the notification: look again while macOS may still
                 // apply its own switch.
@@ -212,10 +233,16 @@ final class Switcher {
             let modifiers: CGEventFlags = [.maskControl, .maskAlternate, .maskCommand, .maskShift]
             if flags.contains(.maskSecondaryFn), !flags.isDisjoint(with: modifiers) {
                 policy.modifierPressedWithFn()
+                if flags.contains(.maskShift), flags.isDisjoint(with: [.maskControl, .maskAlternate, .maskCommand]) {
+                    shiftWithFn = true
+                } else {
+                    shiftWithFn = false
+                }
             }
             return .pass
 
         case .keyDown, .keyUp:
+            if type == .keyDown, !isRepeat { shiftWithFn = false }
             let commandOrControl = !flags.isDisjoint(with: [.maskCommand, .maskControl])
             let kind = KeyClass.classify(keyCode: keyCode, commandOrControl: commandOrControl)
             let decision = policy.key(kind, isDown: type == .keyDown, isRepeat: isRepeat,
