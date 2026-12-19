@@ -35,23 +35,34 @@ final class SelectionConverter {
                 return
             }
             // Nothing selected: select back to the start of the line, then
-            // keep only the end that was typed in one language.
-            Self.press(key: Self.leftArrow, flags: [.maskShift, .maskCommand])
-            after(0.05) { [self] in
-                copy { [self] line in
-                    guard let line else { return done() }
-                    let length = LayoutConverter.lengthOfLastRun(in: line, among: layouts)
-                    guard length > 0 else {
-                        Self.press(key: Self.rightArrow)  // Put the cursor back.
-                        return done()
-                    }
-                    if length < line.count {
-                        Self.press(key: Self.rightArrow)
-                        for _ in 0..<length { Self.press(key: Self.leftArrow, flags: .maskShift) }
-                    }
-                    after(0.05) { [self] in
-                        replaceSelection(with: String(line.suffix(length)), layouts: layouts, then: done)
-                    }
+            // keep only the end that was typed in one language. In a
+            // right-to-left line (Hebrew) "back" is the right arrow.
+            selectToLineStart(rightToLeft: false) { [self] line, _ in
+                guard let line else { return done() }
+                // Paste the whole selection back: the start unchanged, the end
+                // converted. Arrow keys cannot select just the end reliably
+                // when Hebrew and English share a line.
+                let length = LayoutConverter.lengthOfLastRun(in: line, among: layouts)
+                let start = String(line.dropLast(length))
+                let result = LayoutConverter.convert(String(line.suffix(length)), layouts: layouts,
+                                                     recent: recentLayouts())
+                paste(start + (result?.text ?? String(line.suffix(length))), switchingTo: result?.target.id,
+                      then: done)
+            }
+        }
+    }
+
+    /// Selects from the cursor to the start of the line and copies it. Tries
+    /// Shift-Command-Left first; if that copies nothing, the line runs right
+    /// to left, so Shift-Command-Right.
+    private func selectToLineStart(rightToLeft: Bool, then: @escaping (String?, Bool) -> Void) {
+        Self.press(key: rightToLeft ? Self.rightArrow : Self.leftArrow, flags: [.maskShift, .maskCommand])
+        after(0.05) { [self] in
+            copy { [self] line in
+                if line == nil, !rightToLeft {
+                    selectToLineStart(rightToLeft: true, then: then)
+                } else {
+                    then(line, rightToLeft)
                 }
             }
         }
@@ -65,14 +76,18 @@ final class SelectionConverter {
         guard let result = LayoutConverter.convert(text, layouts: layouts, recent: recentLayouts()) else {
             return done()
         }
+        paste(result.text, switchingTo: result.target.id, then: done)
+    }
+
+    private func paste(_ text: String, switchingTo target: String?, then done: @escaping @MainActor () -> Void) {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         let item = NSPasteboardItem()
-        item.setString(result.text, forType: .string)
+        item.setString(text, forType: .string)
         item.setData(Data(), forType: NSPasteboard.PasteboardType("org.nspasteboard.TransientType"))
         pasteboard.writeObjects([item])
         Self.press(key: 9, flags: .maskCommand)  // Command-V
-        switchTo(result.target.id)
+        if let target { switchTo(target) }
         // The app reads the clipboard when it handles the paste.
         after(0.5, done)
     }
