@@ -290,4 +290,7 @@ let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate
 app.setActivationPolicy(.accessory)
+let convertService = ConvertService()
+app.servicesProvider = convertService
+NSUpdateDynamicServices()
 app.run()

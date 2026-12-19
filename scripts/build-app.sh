@@ -22,6 +22,11 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 lipo -create "${BINS[@]}" -output "$APP/Contents/MacOS/$NAME"
 cp "Resources/$NAME/Info.plist" "$APP/Contents/"
+for LPROJ in "Resources/$NAME"/*.lproj; do
+    [ -d "$LPROJ" ] || continue
+    mkdir -p "$APP/Contents/Resources"
+    cp -R "$LPROJ" "$APP/Contents/Resources/"
+done
 if [ -f "build/art/$NAME.icns" ]; then
     mkdir -p "$APP/Contents/Resources"
     cp "build/art/$NAME.icns" "$APP/Contents/Resources/"

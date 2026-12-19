@@ -22,6 +22,7 @@ Free · macOS 14 or later, Apple silicon or Intel · [How to install or update](
 **[⬇️ להורדת FnFix](https://github.com/ItayLichtenstein/globe-key-language-fix/releases/latest/download/FnFix.dmg)** · חינם, לכל מק עם macOS 14 ומעלה · [הוראות התקנה ועדכון](https://itaylichtenstein.github.io/globe-key-language-fix/#he)
 
 - **אין מה ללמוד.** לוחצים fn כרגיל. FnFix פועלת ברקע ונפתחת עם המק.
+- **כתבתם בשפה הלא נכונה?** מסמנים את הטקסט, לחיצה ימנית ← שירותים ← **המרת עברית ⇄ אנגלית (FnFix)**, ו־"akuo" הופך ל־"שלום".
 - **פרטית.** FnFix לא מתחברת לאינטרנט ולא שומרת את מה שכותבים. היא גם לא רואה מה כותבים בשדות סיסמה, כי המק מסתיר את זה. [איך אפשר לוודא?](https://itaylichtenstein.github.io/globe-key-language-fix/#he)
 - **מה שרואים זה מה שמורידים.** GitHub מכין את הקובץ אוטומטית מהקוד שגלוי בדף הזה, והוא נסרק לווירוסים כל שבוע. [לתוצאות הסריקה](https://github.com/ItayLichtenstein/globe-key-language-fix/actions/workflows/safety.yml)
 - **למה המק מציג אזהרה?** המק מציג אותה על אפליקציות שלא עברו בדיקה של אפל. היא לא אומרת שנמצא משהו מסוכן.
@@ -47,6 +48,9 @@ macOS switches the layout when fn is released, but cancels the switch if another
 - **fn + arrow, Delete, F-keys, or fn + Control/Option/Command/Shift** are shortcuts: FnFix does nothing and they keep their meaning.
 - With 3 or more layouts, FnFix picks the previously used layout, like macOS does.
 - If FnFix is quit, the key simply behaves as stock macOS.
+- **Text already typed in the wrong language:** select it, then right-click → **Services → Convert Hebrew ⇄ English (FnFix)**. "akuo" becomes "שלום", and "יקךךם" becomes "hello". macOS gives FnFix only the selected text, and only when you choose the item. You can give it a keyboard shortcut in System Settings → Keyboard → Keyboard Shortcuts → Services.
+
+How the keys reach FnFix: most of the time FnFix only listens for modifier keys (fn, Shift, Control, Option, Command) and sees no letters. When fn goes down, it starts seeing typing too, so it can hold a letter back, and stops again as soon as the switch is done, usually within a fraction of a second.
 
 ### Report
 

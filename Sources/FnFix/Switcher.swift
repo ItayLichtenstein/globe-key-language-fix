@@ -2,8 +2,17 @@ import AppKit
 import Carbon
 import GlobeMeterCore
 
-/// Runs `FnSwitchPolicy` against the real keyboard: an active event tap feeds
-/// it events, and its commands become input-source changes.
+/// Runs `FnSwitchPolicy` against the real keyboard, and its commands become
+/// input-source changes.
+///
+/// Two event taps. A listen-only tap sees modifier changes only (fn, Shift...),
+/// never a letter, and cannot delay or change anything. When fn goes down it
+/// turns on the active tap, which can hold keys back. That one is turned off
+/// again as soon as nothing is in flight, usually a few dozen milliseconds
+/// after fn goes up. So the rest of the time typing does not pass through
+/// FnFix: if macOS pauses FnFix then (a busy Mac), no key is lost or delayed.
+/// If FnFix is paused when fn goes down, the active tap stays off and macOS
+/// behaves as it does without FnFix.
 ///
 /// Key codes are needed here to replay held keys. They live in memory only
 /// while a switch is in flight (milliseconds) and are never stored or sent.
@@ -32,7 +41,14 @@ final class Switcher {
     private static let lateSwitchWindowMs = 2500.0
     private let sourceObserver = SourceObserver()
 
+    /// The active tap: on only while a switch is in flight.
     private var port: CFMachPort?
+    private var activeOn = false
+    /// The listen-only tap: modifier changes only.
+    private var listenPort: CFMachPort?
+    /// The newest event handled, by its timestamp: both taps see fn and the
+    /// other modifiers, so each such event is handled once.
+    private var lastHandled: (time: UInt64, type: CGEventType, keyCode: UInt16)?
     private var policy = FnSwitchPolicy()
     private var order = InputSourceOrder()
     /// FnFix switched during the current or last fn press (macOS should have
@@ -77,23 +93,36 @@ final class Switcher {
 
     func start() -> Bool {
         if port != nil { return true }
-        let mask = (1 << CGEventType.keyDown.rawValue) | (1 << CGEventType.keyUp.rawValue)
-            | (1 << CGEventType.flagsChanged.rawValue)
+        let keys = (1 << CGEventType.keyDown.rawValue) | (1 << CGEventType.keyUp.rawValue)
+        let modifiers = 1 << CGEventType.flagsChanged.rawValue
+        let me = Unmanaged.passUnretained(self).toOpaque()
         guard let port = CGEvent.tapCreate(
-            tap: .cgSessionEventTap,
-            place: .headInsertEventTap,
-            options: .defaultTap,
-            eventsOfInterest: CGEventMask(mask),
-            callback: switcherCallback,
-            userInfo: Unmanaged.passUnretained(self).toOpaque()
-        ) else { return false }
-        CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, port, 0), .commonModes)
-        CGEvent.tapEnable(tap: port, enable: true)
+            tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
+            eventsOfInterest: CGEventMask(keys | modifiers), callback: activeCallback, userInfo: me)
+        else { return false }
+        guard let listenPort = CGEvent.tapCreate(
+            tap: .cgSessionEventTap, place: .tailAppendEventTap, options: .listenOnly,
+            eventsOfInterest: CGEventMask(modifiers), callback: listenCallback, userInfo: me)
+        else {
+            CFMachPortInvalidate(port)
+            return false
+        }
+        for tap in [port, listenPort] {
+            CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, tap, 0), .commonModes)
+        }
+        CGEvent.tapEnable(tap: port, enable: false)
+        CGEvent.tapEnable(tap: listenPort, enable: true)
         self.port = port
-        // macOS can turn the tap off on a slow Mac without the event that says so.
+        self.listenPort = listenPort
+        // macOS can turn a tap off on a slow Mac without the event that says so.
         let timer = Timer(timeInterval: 2, repeats: true) { _ in
             MainActor.assumeIsolated {
-                if let port = self.port, !CGEvent.tapIsEnabled(tap: port) { self.resumeAfterPause() }
+                if let port = self.port, self.activeOn, !CGEvent.tapIsEnabled(tap: port) {
+                    self.resumeAfterPause()
+                }
+                if let listen = self.listenPort, !CGEvent.tapIsEnabled(tap: listen) {
+                    CGEvent.tapEnable(tap: listen, enable: true)
+                }
             }
         }
         timer.tolerance = 0.5
@@ -102,12 +131,27 @@ final class Switcher {
         return true
     }
 
-    /// macOS turned the tap off, so events were lost.
+    /// macOS turned the active tap off, so events were lost.
     private func resumeAfterPause() {
         guard let port else { return }
         CGEvent.tapEnable(tap: port, enable: true)
         policy.eventsLost()
         counts.pausedByMacOS += 1
+        updateActiveTap()
+    }
+
+    /// The active tap is on only while something is in flight.
+    private func updateActiveTap() {
+        guard let port else { return }
+        let wanted = !policy.isIdle || !held.isEmpty || macOSWait != nil
+        guard wanted != activeOn else { return }
+        activeOn = wanted
+        CGEvent.tapEnable(tap: port, enable: wanted)
+    }
+
+    /// Whether fn is down right now (keyboard state; nothing is recorded).
+    private static func isFnDown() -> Bool {
+        CGEventSource.flagsState(.hidSystemState).contains(.maskSecondaryFn)
     }
 
     // MARK: - Events
@@ -115,15 +159,28 @@ final class Switcher {
     fileprivate enum Verdict { case pass, passWithoutFn, swallow }
 
     fileprivate func handle(type: CGEventType, keyCode: UInt16, flags: CGEventFlags,
-                            isRepeat: Bool, isOurs: Bool) -> Verdict {
+                            isRepeat: Bool, isOurs: Bool, time: UInt64, fromListener: Bool) -> Verdict {
         if isOurs { return .pass }
-        switch type {
-        case .tapDisabledByTimeout, .tapDisabledByUserInput:
-            resumeAfterPause()
+        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            if fromListener {
+                if let listenPort { CGEvent.tapEnable(tap: listenPort, enable: true) }
+            } else if activeOn {
+                resumeAfterPause()
+            }
             return .pass
-
+        }
+        if let last = lastHandled,
+           time < last.time || (time == last.time && type == last.type && keyCode == last.keyCode) {
+            return .pass
+        }
+        lastHandled = (time, type, keyCode)
+        defer { updateActiveTap() }
+        switch type {
         case .flagsChanged where keyCode == Self.fnKeyCode:
             if flags.contains(.maskSecondaryFn) {
+                // Seen late (FnFix was paused) and fn is already up again:
+                // macOS has handled this press on its own, so leave it be.
+                if fromListener, !activeOn, !Self.isFnDown() { return .pass }
                 if macOSSwitchedAt != nil {
                     finishMacOSSwitch()
                 } else if policy.isAwaitingMacOS {
@@ -234,11 +291,13 @@ final class Switcher {
                 guard self.fnUpAt - self.fnDownAt < Self.longestTapMs, Self.keyboardSources().count > 1 else {
                     self.policy.macOSSwitched()
                     self.replayHeld()
+                    self.updateActiveTap()
                     return
                 }
                 self.backedUp = true
                 self.counts.backups += 1
                 self.run(self.policy.macOSTimedOut())
+                self.updateActiveTap()
             }
         }
         RunLoop.main.add(timer, forMode: .common)
@@ -271,6 +330,7 @@ final class Switcher {
         counts.macOSSwitched(afterMs: max(0, switchedAt - fnUpAt))
         policy.macOSSwitched()
         replayHeld()
+        updateActiveTap()
         onChange?()
     }
 
@@ -309,6 +369,7 @@ final class Switcher {
         poll = nil
         policy.switchConfirmed()
         replayHeld()
+        updateActiveTap()
         onChange?()
     }
 
@@ -381,11 +442,22 @@ enum SystemClock {
     static func nowMs() -> Double { Double(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)) / 1_000_000 }
 }
 
-private func switcherCallback(
-    proxy: CGEventTapProxy,
-    type: CGEventType,
-    event: CGEvent,
-    refcon: UnsafeMutableRawPointer?
+private func activeCallback(
+    proxy: CGEventTapProxy, type: CGEventType, event: CGEvent, refcon: UnsafeMutableRawPointer?
+) -> Unmanaged<CGEvent>? {
+    handleTapEvent(type: type, event: event, refcon: refcon, fromListener: false)
+}
+
+/// A listen-only tap's answer is ignored: it cannot change or hold the event.
+private func listenCallback(
+    proxy: CGEventTapProxy, type: CGEventType, event: CGEvent, refcon: UnsafeMutableRawPointer?
+) -> Unmanaged<CGEvent>? {
+    _ = handleTapEvent(type: type, event: event, refcon: refcon, fromListener: true)
+    return Unmanaged.passUnretained(event)
+}
+
+private func handleTapEvent(
+    type: CGEventType, event: CGEvent, refcon: UnsafeMutableRawPointer?, fromListener: Bool
 ) -> Unmanaged<CGEvent>? {
     guard let refcon else { return Unmanaged.passUnretained(event) }
     let switcher = Unmanaged<Switcher>.fromOpaque(refcon).takeUnretainedValue()
@@ -393,9 +465,11 @@ private func switcherCallback(
     let flags = event.flags
     let isRepeat = event.getIntegerValueField(.keyboardEventAutorepeat) != 0
     let isOurs = event.getIntegerValueField(.eventSourceUserData) == Switcher.marker
+    let time = event.timestamp
     // The tap's run loop source is on the main run loop.
     let verdict = MainActor.assumeIsolated {
-        switcher.handle(type: type, keyCode: keyCode, flags: flags, isRepeat: isRepeat, isOurs: isOurs)
+        switcher.handle(type: type, keyCode: keyCode, flags: flags, isRepeat: isRepeat, isOurs: isOurs,
+                        time: time, fromListener: fromListener)
     }
     switch verdict {
     case .pass:

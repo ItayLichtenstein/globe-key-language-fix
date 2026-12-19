@@ -147,3 +147,23 @@ private func tappedAlone() -> FnSwitchPolicy {
     policy.eventsLost()
     #expect(policy.macOSTimedOut() == .switchToNext)
 }
+
+/// FnFix sees typing only while the policy is not idle, so idle must mean
+/// that a key would pass unchanged.
+@Test func idleOnlyWhenNothingIsInFlight() {
+    var policy = FnSwitchPolicy()
+    #expect(policy.isIdle)
+    _ = policy.fnPressed(keyAlreadyDown: false)
+    #expect(!policy.isIdle)
+    _ = policy.key(.letter, isDown: true, isRepeat: false, fnFlag: true)
+    _ = policy.fnReleased()
+    #expect(!policy.isIdle)
+    policy.switchConfirmed()
+    #expect(policy.isIdle)
+
+    var tapped = tappedAlone()
+    #expect(!tapped.isIdle)
+    tapped.macOSSwitched()
+    #expect(tapped.isIdle)
+    #expect(tapped.key(.letter, isDown: true, isRepeat: false, fnFlag: false).disposition == .pass)
+}

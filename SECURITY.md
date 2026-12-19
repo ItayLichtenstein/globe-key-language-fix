@@ -1,6 +1,6 @@
 # Security
 
-Both apps see every key press, the same access a keylogger has. This document states what they do with it and how to verify that.
+Both apps have the permission a keylogger has. GlobeMeter sees every key press; FnFix sees letters only while an fn press is being handled. This document states what they do with what they see and how to verify that.
 
 ## GlobeMeter threat model
 
@@ -22,6 +22,8 @@ FnFix needs Input Monitoring and Accessibility, because it must hold back and re
 | Risk | Mitigation |
 | --- | --- |
 | Keystrokes written to disk | FnFix has no file-writing code. Its sandboxed preferences hold only settings (such as the fn + letter option) and the report's counts. |
+| Seeing what you type | Two event taps. A listen-only tap sees only modifier keys (fn, Shift, Control, Option, Command) and cannot change or delay anything. The tap that can hold keys back is turned on when fn goes down and off again once the switch is done, usually within a fraction of a second. The rest of the time FnFix does not see letters at all. |
+| Converting selected text | The Services item "Convert Hebrew ⇄ English" receives only the text you selected, only when you choose it. FnFix converts it in memory (`LayoutConverter`, unit-tested), hands it straight back and keeps nothing. |
 | Keystrokes kept in memory | Key codes are kept only for keys typed while a switch is in flight, and the buffer is emptied when the switch completes (or after one second). After fn is tapped alone, typing is held until macOS switches, for at most 0.2 seconds before FnFix switches instead. At any other time nothing is buffered. |
 | Keystrokes leaving the machine | No networking code; sandboxed with no network entitlement. |
 | The report | FnFix keeps counts of how fn presses turned out (`SwitchCounts`: switched on time, late, by FnFix, and so on) in its sandboxed preferences. A unit test fails if anything but a number is added. "Report a problem" opens a Google form in the browser with these counts, the number of keyboard languages and the FnFix and macOS versions in its address, so Google receives them when the form opens. That happens only when the user picks the item. FnFix itself cannot connect. |

@@ -51,6 +51,10 @@ public struct FnSwitchPolicy: Sendable {
 
     private var fnDown = false
     private var comboDecided = false
+
+    /// Nothing in flight: fn is up, no switch pending, nothing awaited. Keys
+    /// typed now pass unchanged, so FnFix need not see them at all.
+    public var isIdle: Bool { !fnDown && !isSwitching && !isAwaitingMacOS }
     private var keyDownAtPress = false
 
     public init() {}
