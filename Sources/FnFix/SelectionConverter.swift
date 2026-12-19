@@ -2,10 +2,12 @@ import AppKit
 import Carbon
 import GlobeMeterCore
 
-/// Converts selected text typed with the wrong layout, in any app: fn+Shift,
-/// or the menu item. It copies the selection (Command-C), converts it,
-/// pastes the result (Command-V), then puts back what was on the clipboard
-/// before and switches to the language the text was meant for.
+/// Converts text typed with the wrong layout, in any app: fn+Shift, or the
+/// menu item. It copies the selection (Command-C), converts it, pastes the
+/// result (Command-V), then puts back what was on the clipboard before and
+/// switches to the language the text was meant for. With nothing selected,
+/// it selects back from the cursor to where the language changes (at most
+/// to the start of the line) and converts that.
 ///
 /// The clipboard's earlier contents are kept in memory for about half a
 /// second and put back unchanged. The converted text is marked as transient,
@@ -22,29 +24,72 @@ final class SelectionConverter {
         busy = true
         let pasteboard = NSPasteboard.general
         let saved = Self.contents(of: pasteboard)
-        pasteboard.clearContents()
-        let before = pasteboard.changeCount
-        Self.press(key: 8)  // Command-C
-        waitForCopy(since: before, startedAt: Date()) { [self] copied in
-            guard let copied,
-                  let result = LayoutConverter.convert(copied, layouts: Self.installedLayouts(),
-                                                       recent: recentLayouts()) else {
-                Self.restore(saved, to: pasteboard)
-                busy = false
+        let layouts = Self.installedLayouts()
+        let done: @MainActor () -> Void = { [self] in
+            Self.restore(saved, to: pasteboard)
+            busy = false
+        }
+        copy { [self] selected in
+            if let selected {
+                replaceSelection(with: selected, layouts: layouts, then: done)
                 return
             }
-            pasteboard.clearContents()
-            let item = NSPasteboardItem()
-            item.setString(result.text, forType: .string)
-            item.setData(Data(), forType: NSPasteboard.PasteboardType("org.nspasteboard.TransientType"))
-            pasteboard.writeObjects([item])
-            Self.press(key: 9)  // Command-V
-            switchTo(result.target.id)
-            // The app reads the clipboard when it handles the paste.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
-                Self.restore(saved, to: pasteboard)
-                busy = false
+            // Nothing selected: select back to the start of the line, then
+            // keep only the end that was typed in one language.
+            Self.press(key: Self.leftArrow, flags: [.maskShift, .maskCommand])
+            after(0.05) { [self] in
+                copy { [self] line in
+                    guard let line else { return done() }
+                    let length = LayoutConverter.lengthOfLastRun(in: line, among: layouts)
+                    guard length > 0 else {
+                        Self.press(key: Self.rightArrow)  // Put the cursor back.
+                        return done()
+                    }
+                    if length < line.count {
+                        Self.press(key: Self.rightArrow)
+                        for _ in 0..<length { Self.press(key: Self.leftArrow, flags: .maskShift) }
+                    }
+                    after(0.05) { [self] in
+                        replaceSelection(with: String(line.suffix(length)), layouts: layouts, then: done)
+                    }
+                }
             }
+        }
+    }
+
+    private static let leftArrow: CGKeyCode = 123
+    private static let rightArrow: CGKeyCode = 124
+
+    /// Pastes the converted text over the selection, which holds `text`.
+    private func replaceSelection(with text: String, layouts: [KeyLayout], then done: @escaping @MainActor () -> Void) {
+        guard let result = LayoutConverter.convert(text, layouts: layouts, recent: recentLayouts()) else {
+            return done()
+        }
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        let item = NSPasteboardItem()
+        item.setString(result.text, forType: .string)
+        item.setData(Data(), forType: NSPasteboard.PasteboardType("org.nspasteboard.TransientType"))
+        pasteboard.writeObjects([item])
+        Self.press(key: 9, flags: .maskCommand)  // Command-V
+        switchTo(result.target.id)
+        // The app reads the clipboard when it handles the paste.
+        after(0.5, done)
+    }
+
+    /// Command-C, then the copied text, or nil if nothing was copied.
+    private func copy(then: @escaping (String?) -> Void) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        let before = pasteboard.changeCount
+        Self.press(key: 8, flags: .maskCommand)
+        waitForCopy(since: before, startedAt: Date(), then: then)
+    }
+
+    private func after(_ seconds: Double, _ work: @escaping @MainActor () -> Void) {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(seconds))
+            work()
         }
     }
 
@@ -58,7 +103,7 @@ final class SelectionConverter {
         let pasteboard = NSPasteboard.general
         if pasteboard.changeCount != count {
             then(pasteboard.string(forType: .string))
-        } else if Date().timeIntervalSince(startedAt) > 0.5 {
+        } else if Date().timeIntervalSince(startedAt) > 0.3 {
             then(nil)  // Nothing was selected, or the app does not copy.
         } else {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) { [self] in
@@ -67,11 +112,11 @@ final class SelectionConverter {
         }
     }
 
-    private static func press(key: CGKeyCode) {
+    private static func press(key: CGKeyCode, flags: CGEventFlags = []) {
         let source = CGEventSource(stateID: .privateState)
         for down in [true, false] {
             guard let event = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: down) else { continue }
-            event.flags = .maskCommand
+            event.flags = flags
             event.setIntegerValueField(.eventSourceUserData, value: Switcher.marker)
             event.post(tap: .cgSessionEventTap)
         }

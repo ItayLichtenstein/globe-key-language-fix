@@ -53,3 +53,13 @@ private func convert(_ text: String, recent: [String] = []) -> String? {
     let toRussian = LayoutConverter.convert("ak", layouts: all, recent: ["Russian", "ABC", "Hebrew"])
     #expect(toRussian?.text == "фл")
 }
+
+@Test func lastRunStopsWhereTheLanguageChanges() {
+    let layouts = [english, hebrew]
+    #expect(LayoutConverter.lengthOfLastRun(in: "היי akuo nv", among: layouts) == "akuo nv".count)
+    #expect(LayoutConverter.lengthOfLastRun(in: "hi יקךךם", among: layouts) == "יקךךם".count)
+    #expect(LayoutConverter.lengthOfLastRun(in: "akuo nv", among: layouts) == 7)
+    #expect(LayoutConverter.lengthOfLastRun(in: "היי akuo/", among: layouts) == "akuo/".count)
+    #expect(LayoutConverter.lengthOfLastRun(in: "123 ", among: layouts) == 0)
+    #expect(LayoutConverter.lengthOfLastRun(in: "first line\nakuo", among: layouts) == 4)
+}

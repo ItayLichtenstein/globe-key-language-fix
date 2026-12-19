@@ -14,10 +14,13 @@ public struct KeyLayout: Sendable {
     public let id: String
     let characters: [KeyPress: Character]
     let keys: [Character: KeyPress]
+    /// Letters typed without Shift: what tells one language's text from another's.
+    let plainLetters: Set<Character>
 
     public init(id: String, characters: [KeyPress: Character]) {
         self.id = id
         self.characters = characters
+        plainLetters = Set(characters.filter { !$0.key.shift && $0.value.isLetter }.values)
         var keys: [Character: KeyPress] = [:]
         // Prefer the unshifted key when two keys type the same character.
         for (key, character) in characters.sorted(by: { !$0.key.shift && $1.key.shift }) where keys[character] == nil {
@@ -40,6 +43,32 @@ public enum LayoutConverter {
         }
         guard let best = scored.max(by: { $0.1 < $1.1 }), best.1 > 0 else { return nil }
         return best.0
+    }
+
+    /// How many characters at the end of `text` (the line up to the cursor)
+    /// were typed in one language: from the last letter back to where letters
+    /// of another language begin. Spaces and punctuation in between are part
+    /// of it. 0 if there are no letters.
+    public static func lengthOfLastRun(in text: String, among layouts: [KeyLayout]) -> Int {
+        let characters = Array(text)
+        func owners(_ character: Character) -> Set<String> {
+            let lower = Character(character.lowercased())
+            return Set(layouts.filter { $0.plainLetters.contains(character) || $0.plainLetters.contains(lower) }.map(\.id))
+        }
+        guard let last = characters.lastIndex(where: \.isLetter) else { return 0 }
+        let language = owners(characters[last])
+        guard !language.isEmpty else { return 0 }
+        var start = last
+        var index = last - 1
+        while index >= 0, characters[index] != "\n" {
+            let character = characters[index]
+            if character.isLetter {
+                guard !owners(character).isDisjoint(with: language) else { break }
+                start = index
+            }
+            index -= 1
+        }
+        return characters.count - start
     }
 
     /// Where the text should go: with two layouts the other one; with more, the
