@@ -41,7 +41,7 @@ Free · macOS 14 or later, Apple silicon or Intel · [How to install or update](
 
 macOS switches the layout when fn is released, but cancels the switch if another key was down at any moment fn was held. When typing fast that happens often. Now and then macOS also switches late, or not at all, after a clean tap. FnFix steps in only then:
 
-- **fn tapped alone:** macOS switches as usual, with its own language bubble. If you start typing before it has switched, the letters are held back and come out in the new language. If macOS has not switched after half a second, FnFix switches instead.
+- **fn tapped alone:** macOS switches as usual, with its own language bubble. If you start typing before it has switched, the letters are held back and come out in the new language. If macOS has not switched after 0.2 seconds, FnFix switches instead.
 - **fn + letter** (pressed together): macOS would cancel, so FnFix switches right away. The letter is held back for the few milliseconds the switch takes and comes out in the new language, instead of running an fn+letter shortcut (e.g. fn+N). To keep the shortcuts instead, turn on **Help → Allow fn + letter keyboard shortcuts** in the menu.
 - **A key still held when fn goes down** (fast typing): macOS would cancel, so FnFix switches when fn is released.
 - **fn + arrow, Delete, F-keys, or fn + Control/Option/Command/Shift** are shortcuts: FnFix does nothing and they keep their meaning.
@@ -55,7 +55,7 @@ macOS switches the layout when fn is released, but cancels the switch if another
 ### Limitations
 
 - On a Mac under very heavy load, macOS can pause FnFix for a few seconds. Letters typed right after fn can then be lost and need typing again. In a stress test that kept every processor core busy this happened in roughly 1 press out of 10; on a calm Mac it did not happen.
-- If 🌐 is set to something other than Change Input Source (emoji, dictation, nothing), FnFix still switches the language half a second after an fn tap.
+- If 🌐 is set to something other than Change Input Source (emoji, dictation, nothing), FnFix still switches the language 0.2 seconds after an fn tap.
 - Works with macOS's 🌐 key setting **Press 🌐 key to: Change Input Source** (the usual setting when you have more than one language). FnFix rescues the switches that setting misses.
 - Unless **Allow fn + letter keyboard shortcuts** is on, fn + letter system shortcuts (fn+N, fn+E, fn+F…) do not run.
 - Needs a keyboard whose fn key reaches macOS as fn (Apple keyboards do; many third-party keyboards handle fn in hardware).

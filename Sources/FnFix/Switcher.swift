@@ -21,9 +21,11 @@ final class Switcher {
     /// A layout change this soon after fn goes up, not made by us, means
     /// macOS is still switching on fn as well.
     private static let systemSwitchWindowMs = 600.0
-    /// After fn is tapped alone, macOS has this long to switch. Its median is
-    /// about 20 ms; past this, FnFix switches instead.
-    private static let macOSDeadlineMs = 500.0
+    /// After fn is tapped alone, macOS has this long to switch, or FnFix
+    /// switches instead. In real use macOS took about 20 ms, and 63 of 65
+    /// on-time switches came within 200 ms. If macOS does switch later, FnFix
+    /// undoes that second switch.
+    private static let macOSDeadlineMs = 200.0
     /// fn held longer than this was probably not meant as a tap: no backup.
     private static let longestTapMs = 1000.0
     /// After a backup, macOS's own switch may still arrive (seen: 1.7 s).
