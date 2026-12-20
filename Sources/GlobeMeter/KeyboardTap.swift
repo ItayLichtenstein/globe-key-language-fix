@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import GlobeMeterCore
 
 /// Listen-only event tap. It can observe key events but cannot change,
@@ -21,6 +22,10 @@ final class KeyboardTap {
     private let handler: (Event) -> Void
     private var port: CFMachPort?
     private var fnIsDown = false
+    private var wanted = true
+    private var watchdog: Timer?
+    /// Set once an outage is logged, so a tap that stays off is logged once, not every check.
+    private var outageLogged = false
 
     init(handler: @escaping (Event) -> Void) {
         self.handler = handler
@@ -43,10 +48,23 @@ final class KeyboardTap {
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: port, enable: true)
         self.port = port
+        // macOS can turn a tap off without telling it. Check and turn it back on.
+        watchdog = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
+            MainActor.assumeIsolated { self.resumeIfStopped() }
+        }
         return true
     }
 
+    private func resumeIfStopped() {
+        guard wanted, let port else { return }
+        if CGEvent.tapIsEnabled(tap: port) { outageLogged = false; return }
+        CGEvent.tapEnable(tap: port, enable: true)
+        fnIsDown = false
+        if !outageLogged { outageLogged = true; handler(.tapDisabled) }
+    }
+
     func setEnabled(_ enabled: Bool) {
+        wanted = enabled
         if let port { CGEvent.tapEnable(tap: port, enable: enabled) }
         fnIsDown = false
     }
