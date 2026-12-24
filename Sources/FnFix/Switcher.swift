@@ -293,7 +293,9 @@ final class Switcher {
     private func switchToNext() -> Bool {
         let sources = Self.keyboardSources()
         guard let current = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue() else { return false }
-        let baseID = targetID ?? Self.id(of: current)
+        // A backup counts from the language at the press: if macOS switches at this
+        // very moment, counting from the current one would switch straight back.
+        let baseID = targetID ?? (backedUp ? sourceAtPress : nil) ?? Self.id(of: current)
         guard
             let nextID = order.target(current: baseID, available: sources.map(Self.id(of:)),
                                       now: SystemClock.nowMs()),
@@ -383,6 +385,12 @@ final class Switcher {
             let since = confirmedAt ?? now
             confirmedAt = since
             if now - since >= Self.settleMs { finishSwitch() }
+        } else if confirmedAt != nil, now - waitingSince <= Self.confirmTimeoutMs,
+                  let source = Self.keyboardSources().first(where: { Self.id(of: $0) == targetID }) {
+            // Our switch was active and something replaced it before it settled:
+            // macOS's own late switch. Put ours back before the held keys go out.
+            if backedUp { noteLateSwitchUndone() }
+            select(source)
         } else if now - waitingSince > Self.confirmTimeoutMs {
             counts.unconfirmed += 1
             finishSwitch()
@@ -412,6 +420,14 @@ final class Switcher {
         held.removeAll()
     }
 
+    /// macOS switches once per tap, so its late switch is undone once: a later
+    /// change is the user's own.
+    private func noteLateSwitchUndone() {
+        counts.lateSwitchesUndone += 1
+        backedUp = false
+        switchedThisPress = false
+    }
+
     /// FnFix switched because macOS was going to cancel its own switch. If macOS
     /// switched anyway, that second switch undoes ours, so put ours back.
     /// Switches macOS makes on its own (fn tapped alone) are left alone.
@@ -424,11 +440,7 @@ final class Switcher {
            now - fnUpAt < window,
            let source = Self.keyboardSources().first(where: { Self.id(of: $0) == expected }) {
             if backedUp {
-                // macOS switches once per tap, so do this once: a later change
-                // is the user's own.
-                counts.lateSwitchesUndone += 1
-                backedUp = false
-                switchedThisPress = false
+                noteLateSwitchUndone()
             }
             select(source)
             return
