@@ -39,6 +39,11 @@ final class Switcher {
     private static let longestTapMs = 1000.0
     /// After a backup, macOS's own switch may still arrive (seen: 1.7 s).
     private static let lateSwitchWindowMs = 2500.0
+    /// How long after a tap to keep checking that the new language stays.
+    private static let watchMs = 3000.0
+    /// macOS normally announces a change at once. One still unannounced after
+    /// this long is handled without waiting for the announcement.
+    private static let unannouncedMs = 30.0
     private let sourceObserver = SourceObserver()
 
     /// The active tap: on only while a switch is in flight.
@@ -59,6 +64,10 @@ final class Switcher {
     private var sourceAtPress: String?
     private var fnDownAt = 0.0
     private var macOSWait: Timer?
+    /// Checks after a tap that the new language stays.
+    private var tapWatch: Timer?
+    private var watchingBackup = false
+    private var changedSince: Double?
     private var macOSSwitchedAt: Double?
     private var confirmedAt: Double?
     private var watchdog: Timer?
@@ -82,6 +91,7 @@ final class Switcher {
     func switchTo(_ id: String) {
         guard id != Self.currentID(),
               let source = Self.keyboardSources().first(where: { Self.id(of: $0) == id }) else { return }
+        stopWatchingTap()
         select(source)
     }
 
@@ -192,13 +202,18 @@ final class Switcher {
             if flags.contains(.maskSecondaryFn) {
                 // Seen late (FnFix was paused) and fn is already up again:
                 // macOS has handled this press on its own, so leave it be.
-                if fromListener, !activeOn, !Self.isFnDown() { return .pass }
+                if fromListener, !activeOn, !Self.isFnDown() {
+                    counts.seenTooLate += 1
+                    return .pass
+                }
+                endTapWatch()
                 if macOSSwitchedAt != nil {
                     finishMacOSSwitch()
                 } else if policy.isAwaitingMacOS {
                     counts.pressedAgain += 1
                 }
                 stopWaitingForMacOS()
+                stopWatchingTap()
                 run(policy.fnPressed(keyAlreadyDown: Self.isNonModifierKeyDown()))
                 let others: CGEventFlags = [.maskControl, .maskAlternate, .maskCommand]
                 shiftWithFn = flags.contains(.maskShift) && flags.isDisjoint(with: others)
@@ -326,6 +341,7 @@ final class Switcher {
                 self.backedUp = true
                 self.counts.backups += 1
                 self.run(self.policy.macOSTimedOut())
+                self.watchTap(backup: true)
                 self.updateActiveTap()
             }
         }
@@ -360,7 +376,56 @@ final class Switcher {
         policy.macOSSwitched()
         replayHeld()
         updateActiveTap()
+        watchTap(backup: false)
         onChange?()
+    }
+
+    // MARK: - After a tap
+
+    /// Looks at the language for a while after a tap. After a backup, a late macOS
+    /// switch that was not announced is undone here. Either way, a tap that ends
+    /// in the old language is counted.
+    private func watchTap(backup: Bool) {
+        stopWatchingTap()
+        watchingBackup = backup
+        let timer = Timer(timeInterval: 0.01, repeats: true) { _ in
+            MainActor.assumeIsolated { self.checkTap() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        tapWatch = timer
+    }
+
+    private func checkTap() {
+        let now = SystemClock.nowMs()
+        guard now - fnUpAt < Self.watchMs else {
+            endTapWatch()
+            return
+        }
+        guard backedUp, targetID == nil, let current = Self.currentID(), current != lastSelectedID else {
+            changedSince = nil
+            return
+        }
+        let since = changedSince ?? now
+        changedSince = since
+        guard now - since >= Self.unannouncedMs else { return }
+        let undone = counts.lateSwitchesUndone
+        sourceChanged()
+        counts.undoneByLooking += counts.lateSwitchesUndone - undone
+    }
+
+    /// The tap is over: count it if the old language is back.
+    private func endTapWatch() {
+        guard tapWatch != nil else { return }
+        stopWatchingTap()
+        guard targetID == nil, Self.currentID() == sourceAtPress else { return }
+        if watchingBackup { counts.backInOldAfterBackup += 1 } else { counts.backInOldAfterMacOS += 1 }
+        onChange?()
+    }
+
+    private func stopWatchingTap() {
+        tapWatch?.invalidate()
+        tapWatch = nil
+        changedSince = nil
     }
 
     private func select(_ source: TISInputSource) {

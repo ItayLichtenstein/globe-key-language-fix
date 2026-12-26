@@ -12,6 +12,13 @@ public struct SwitchCounts: Codable, Equatable, Sendable {
     public var backups = 0
     /// macOS switched as well, after the backup, and FnFix put its switch back.
     public var lateSwitchesUndone = 0
+    /// Of those, the ones macOS did not announce: FnFix found them by looking.
+    public var undoneByLooking = 0
+    /// Three seconds after the tap (or at the next one) the old language was back.
+    public var backInOldAfterBackup = 0
+    public var backInOldAfterMacOS = 0
+    /// FnFix heard of the press only after fn was up again, so it left it to macOS.
+    public var seenTooLate = 0
     /// fn was pressed again before anything had switched.
     public var pressedAgain = 0
 

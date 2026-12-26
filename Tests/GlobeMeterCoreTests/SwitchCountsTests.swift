@@ -20,6 +20,7 @@ import Testing
     #expect(Set(fields.keys) == [
         "macOSOnTime", "macOSLate", "slowestMs", "backups", "lateSwitchesUndone",
         "pressedAgain", "rescued", "unconfirmed", "pausedByMacOS",
+        "undoneByLooking", "backInOldAfterBackup", "backInOldAfterMacOS", "seenTooLate",
     ])
     #expect(fields.values.allSatisfy { $0 is NSNumber })
 }

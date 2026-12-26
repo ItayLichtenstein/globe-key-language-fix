@@ -137,10 +137,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             - macOS switched on time: \(c.macOSOnTime)
             - macOS switched late: \(c.macOSLate) (slowest \(Int(c.slowestMs)) ms)
             - macOS did not switch, FnFix did: \(c.backups)
-            - then macOS switched too, and FnFix corrected it: \(c.lateSwitchesUndone)
+            - then macOS switched too, and FnFix corrected it: \(c.lateSwitchesUndone) (\(c.undoneByLooking) unannounced)
+            - the old language came back: \(c.backInOldAfterBackup) after FnFix's switch, \(c.backInOldAfterMacOS) after macOS's
             - fn pressed again before a switch: \(c.pressedAgain)
 
             fn together with another key, rescued by FnFix: \(c.rescued)
+            fn presses FnFix heard of too late: \(c.seenTooLate)
             Switches macOS did not confirm in time: \(c.unconfirmed)
             Times macOS paused FnFix because the Mac was slow: \(c.pausedByMacOS)
             """
