@@ -16,6 +16,7 @@ import AppKit
 // running. macOS asks for Accessibility once, because this app presses keys.
 
 if CommandLine.arguments.contains(Load.flag) { Load.runUntilParentExits() }
+if CommandLine.arguments.contains(TapCheck.flag) { TapCheck.run(); exit(0) }
 setvbuf(stdout, nil, _IOLBF, 0)
 
 enum Scenario: String, CaseIterable {
