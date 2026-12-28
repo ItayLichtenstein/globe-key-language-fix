@@ -49,6 +49,14 @@ final class Switcher {
     /// The active tap: on only while a switch is in flight.
     private var port: CFMachPort?
     private var activeOn = false
+    /// Turning the tap off while an event is on its way through lets the next event
+    /// overtake it (a letter's release arrived before its press). So the tap goes
+    /// off only once replayed keys have come through and it has been quiet a moment.
+    private static let quietMs = 30.0
+    private static let replayTimeoutMs = 500.0
+    private var turnOff: Timer?
+    private var lastActiveEventAt = 0.0
+    private var replaysOnTheWay = 0
     /// The listen-only tap: modifier changes only.
     private var listenPort: CFMachPort?
     /// The newest event handled, by its timestamp: both taps see fn and the
@@ -166,9 +174,29 @@ final class Switcher {
     private func updateActiveTap() {
         guard let port else { return }
         let wanted = !policy.isIdle || !held.isEmpty || macOSWait != nil
-        guard wanted != activeOn else { return }
-        activeOn = wanted
-        CGEvent.tapEnable(tap: port, enable: wanted)
+        if wanted {
+            turnOff?.invalidate()
+            turnOff = nil
+            guard !activeOn else { return }
+            activeOn = true
+            CGEvent.tapEnable(tap: port, enable: true)
+        } else if activeOn, turnOff == nil {
+            let timer = Timer(timeInterval: 0.01, repeats: true) { _ in
+                MainActor.assumeIsolated { self.turnOffWhenQuiet() }
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            turnOff = timer
+        }
+    }
+
+    private func turnOffWhenQuiet() {
+        let quiet = SystemClock.nowMs() - lastActiveEventAt
+        guard let port, quiet >= Self.quietMs, replaysOnTheWay == 0 || quiet >= Self.replayTimeoutMs else { return }
+        turnOff?.invalidate()
+        turnOff = nil
+        replaysOnTheWay = 0
+        activeOn = false
+        CGEvent.tapEnable(tap: port, enable: false)
     }
 
     /// Whether fn is down right now (keyboard state; nothing is recorded).
@@ -182,11 +210,16 @@ final class Switcher {
 
     fileprivate func handle(type: CGEventType, keyCode: UInt16, flags: CGEventFlags,
                             isRepeat: Bool, isOurs: Bool, time: UInt64, fromListener: Bool) -> Verdict {
-        if isOurs { return .pass }
+        if !fromListener { lastActiveEventAt = SystemClock.nowMs() }
+        if isOurs {
+            replaysOnTheWay = max(0, replaysOnTheWay - 1)
+            return .pass
+        }
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if fromListener {
                 if let listenPort { CGEvent.tapEnable(tap: listenPort, enable: true) }
-            } else if activeOn {
+            } else if activeOn, let port, !CGEvent.tapIsEnabled(tap: port) {
+                // Not a late notice of FnFix turning the tap off itself.
                 resumeAfterPause()
             }
             return .pass
@@ -480,6 +513,8 @@ final class Switcher {
             else { continue }
             event.flags = key.flags
             event.setIntegerValueField(.eventSourceUserData, value: Self.marker)
+            replaysOnTheWay += 1
+            lastActiveEventAt = SystemClock.nowMs()
             event.post(tap: .cgSessionEventTap)
         }
         held.removeAll()

@@ -17,6 +17,7 @@ import AppKit
 
 if CommandLine.arguments.contains(Load.flag) { Load.runUntilParentExits() }
 if CommandLine.arguments.contains(TapCheck.flag) { TapCheck.run(); exit(0) }
+if CommandLine.arguments.contains(DoubleCheck.flag) { DoubleCheck.run(); exit(0) }
 setvbuf(stdout, nil, _IOLBF, 0)
 
 enum Scenario: String, CaseIterable {
