@@ -58,7 +58,7 @@ How the keys reach FnFix: most of the time FnFix only listens for modifier keys 
 
 ### Limitations
 
-- On a Mac under very heavy load, macOS can pause FnFix for a few seconds. Letters typed right after fn can then be lost and need typing again. In a stress test that kept every processor core busy this happened in roughly 1 press out of 10; on a calm Mac it did not happen.
+- On a Mac under very heavy load, macOS can pause FnFix for a few seconds. Letters typed right after fn can then be lost and need typing again. In a stress test that kept every processor core busy this happened in roughly 1 press out of 10; on a calm Mac it did not happen. That test was of 0.3.6; the way keys reach FnFix has changed since, and the test has not been repeated yet.
 - If 🌐 is set to something other than Change Input Source (emoji, dictation, nothing), FnFix still switches the language 0.2 seconds after an fn tap.
 - Works with macOS's 🌐 key setting **Press 🌐 key to: Change Input Source** (the usual setting when you have more than one language). FnFix rescues the switches that setting misses.
 - Unless **Allow fn + letter keyboard shortcuts** is on, fn + letter system shortcuts (fn+N, fn+E, fn+F…) do not run.

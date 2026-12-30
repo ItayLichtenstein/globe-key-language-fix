@@ -6,7 +6,17 @@
 
 ---
 
-**New in 0.3.5:** **Check for updates** opens a page that says whether you need to update, with only the update steps. Clearer Hebrew wording.
+**מה חדש ב־0.3.10**
+- כתבתם בשפה הלא נכונה? **fn+Shift** ממיר את מה שכתבתם לשפה הנכונה.
+- כשהמק לא מחליף שפה, FnFix מחליפה אחרי 0.2 שנייה במקום 0.5.
+- FnFix רואה אותיות רק לרגע אחרי לחיצה על fn, ולא כל הזמן.
+- דיווח על בעיה בטופס קצר, מתוך התפריט.
+
+**New in 0.3.10**
+- Typed in the wrong language? **fn+Shift** converts it to the right one.
+- When macOS misses a switch, FnFix steps in after 0.2 seconds instead of 0.5.
+- FnFix sees letters only for a moment after an fn press, not all the time.
+- Report a problem in a short form, from the menu.
 
 <details>
 <summary>For developers: verify the file (not needed to install)</summary>
