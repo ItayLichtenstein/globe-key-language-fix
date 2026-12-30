@@ -73,7 +73,7 @@ In a typing test of 142 fn presses, 77% did not switch the language. Every miss 
 
 ### Do you need it?
 
-macOS has a built-in way that does not have this problem: **Control-Space**. It switches when Space goes down, not when a key is released. In a test with FnFix closed it switched 40 times out of 40, including with the first letter pressed before Space was released. If two keys suit you, you don't need an app. FnFix is for people who want to keep using the single fn/🌐 key.
+macOS has a built-in way that does not have this problem: **Control-Space**. It switches when Space goes down, not when a key is released. In a test with FnFix closed it switched 40 times out of 40, including with the first letter pressed before Space was released. There is a separate reported bug on recent macOS versions: [when both keys are released at the same moment, the language can switch back](https://github.com/physwkim/ctrlspace-switch). We have not tested that case. If two keys suit you, you don't need an app. FnFix is for people who want to keep using the single fn/🌐 key.
 
 ### Similar tools
 
