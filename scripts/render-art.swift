@@ -135,10 +135,10 @@ func drawBackground(_ size: CGSize) {
     line("תופיע אזהרה: לחצו ״סיום״.", top: 318, size: 22, weight: .semibold, color: soft, center: 170)
 
     line("3   Allow FnFix", top: 230, size: 28, weight: .semibold, color: ink, center: 470)
-    line("Double-click below, scroll down,", top: 254, size: 22, weight: .regular, color: soft, center: 470)
-    line("click Open Anyway.", top: 274, size: 22, weight: .semibold, color: soft, center: 470)
-    line("לחצו פעמיים למטה, גללו למטה,", top: 298, size: 22, weight: .regular, color: soft, center: 470)
-    line("ולחצו ״פתח בכל זאת״.", top: 318, size: 22, weight: .semibold, color: soft, center: 470)
+    line("Double-click below, find Security", top: 254, size: 22, weight: .regular, color: soft, center: 470)
+    line("near the end, click Open Anyway.", top: 274, size: 22, weight: .semibold, color: soft, center: 470)
+    line("לחצו פעמיים למטה. ב״אבטחה״,", top: 298, size: 22, weight: .regular, color: soft, center: 470)
+    line("כמעט בסוף: ״פתיחה בכל זאת״.", top: 318, size: 22, weight: .semibold, color: soft, center: 470)
 }
 try png(width: Int(W / 2), height: Int(H / 2), draw: drawBackground)
     .write(to: out.appendingPathComponent("background.png"))
